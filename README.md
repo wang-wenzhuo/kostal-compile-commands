@@ -1,71 +1,73 @@
-# kostal-compile-commands README
+# KOSTAL Compile Commands
 
-This is the README for your extension "kostal-compile-commands". After writing up a brief description, we recommend including the following sections.
+**Version 0.1.0 preview**
+
+Generate a TASKING-compatible `compile_commands.json` from an Eclipse CDT project's Make dry-run output and configure clangd to use it.
 
 ## Features
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
+- Reads `.project`, `.cproject`, and the root `org.eclipse.cdt.core.prefs` file.
+- Lists Eclipse CDT build configurations and Make targets in the VS Code status bar.
+- Remembers the selected build configuration and target for each workspace.
+- Generates `compile_commands.txt` and converts TASKING `cctc.exe` invocations into `compile_commands.json`.
+- Configures clangd to read the generated database from `BuildTools/Common/Make/`.
+- Adds clangd diagnostics configuration to suppress `unused-includes` warnings.
+- Shows staged progress and allows the user to cancel command generation.
 
-For example if there is an image subfolder under your extension project workspace:
+## Build Status
 
-\!\[feature X\]\(images/feature-x.png\)
-
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+The **Build** button is not implemented in this preview. It currently logs the selected target and configuration to the extension host console and does not start a build.
 
 ## Requirements
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+- Visual Studio Code 1.140 or later.
+- The [clangd extension](https://marketplace.visualstudio.com/items?itemName=llvm-vs-code-extensions.vscode-clangd). VS Code installs it as an extension dependency.
+- An Eclipse CDT project with `.project`, `.cproject`, and `org.eclipse.cdt.core.prefs` files.
+- The project's Make environment, TASKING compiler, and `make.exe` available through the configured environment.
+
+## Usage
+
+1. Open the Eclipse CDT project in VS Code.
+2. Select a build target and build configuration from the status bar.
+3. Select **compile_commands** to generate the database. This preview uses the `all_rebuild` target with verbose output enabled.
+4. After generation, the extension writes workspace-level `clangd.arguments` settings to use the compilation database and suppress unused include diagnostics.
+
+The generated files are written under `BuildTools/Common/Make/`.
 
 ## Extension Settings
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
+`kostal-compile-commands.environment` adds or overrides environment variable values used when analyzing and executing an Eclipse configuration.
 
-For example:
+Example:
 
-This extension contributes the following settings:
+```json
+{
+  "kostal-compile-commands.environment": {
+    "eclipse_home": "D:/devtools/Kostal-Eclipse-SWENG",
+    "MSYS": "D:/devtools/Kostal-Eclipse-SWENG/msys64/usr/bin"
+  }
+}
+```
 
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
+After successful generation, the extension manages these clangd arguments in workspace settings:
 
-## Known Issues
+```json
+"clangd.arguments": [
+  "--compile-commands-dir=./BuildTools/Common/Make/",
+  "--config={ Diagnostics: { Suppress: [unused-includes] } }"
+]
+```
 
-Calling out known issues can help limit users opening duplicate issues against your extension.
+Existing clangd arguments unrelated to these managed options are preserved.
+
+## Preview Limitations
+
+- The Build button is a placeholder and does not build the selected target.
+- Compile command generation currently uses `all_rebuild` regardless of the selected target.
+- The parser is tailored to TASKING `cctc.exe` output from the project's Make wrapper.
 
 ## Release Notes
 
-Users appreciate release notes as you update your extension.
+### 0.1.0
 
-### 1.0.0
-
-Initial release of ...
-
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
-
----
-
-## Following extension guidelines
-
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
-
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
-
-## Working with Markdown
-
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
-
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
-
-## For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
+- Initial preview release with Eclipse configuration selection, compilation database generation, and clangd setup.

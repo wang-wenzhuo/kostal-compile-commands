@@ -1,21 +1,59 @@
 {
   "name": "kostal-compile-commands",
   "displayName": "kostal-compile-commands",
-  "description": "",
-  "version": "0.0.1",
+  "description": "Generate compile_commands.json from Eclipse CDT projects for clangd.",
+  "version": "0.1.0",
+  "icon": "favicon.ico",
   "engines": {
     "vscode": "^1.140.0"
   },
   "categories": [
     "Other"
   ],
-  "activationEvents": [],
+  "extensionDependencies": [
+    "llvm-vs-code-extensions.vscode-clangd"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "main": "./out/extension.js",
   "contributes": {
+    "configuration": {
+      "title": "Kostal Compile Commands",
+      "properties": {
+        "kostal-compile-commands.environment": {
+          "type": "object",
+          "default": {
+            "eclipse_home": "D:\\devtools\\Kostal-Eclipse-SWENG",
+            "MSYS": "D:\\devtools\\Kostal-Eclipse-SWENG\\msys64\\usr\\bin"
+          },
+          "description": "Environment variables to add or override in analyzed Eclipse build configurations.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "commands": [
       {
-        "command": "kostal-compile-commands.helloWorld",
-        "title": "Hello World"
+        "command": "kostal-compile-commands.analyzeEclipseProject",
+        "title": "Analyze Eclipse Project Configuration"
+      },
+      {
+        "command": "kostal-compile-commands.selectBuildTarget",
+        "title": "Select Eclipse Build Target"
+      },
+      {
+        "command": "kostal-compile-commands.selectBuildConfiguration",
+        "title": "Select Eclipse Build Configuration"
+      },
+      {
+        "command": "kostal-compile-commands.generateCompileCommands",
+        "title": "Generate compile_commands.json"
+      },
+      {
+        "command": "kostal-compile-commands.build",
+        "title": "Build Selected Eclipse Target"
       }
     ]
   },
