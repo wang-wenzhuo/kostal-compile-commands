@@ -8,7 +8,6 @@ import {
 } from './eclipseAnalyzer';
 import { CompileCommandsExecutor } from './compileCommandsExecutor';
 
-const analyzer = new EclipseAnalyzer();
 let projectConfig: EclipseProjectConfig | undefined;
 let selectedTarget: EclipseBuildTarget | undefined;
 let selectedConfiguration: EclipseBuildConfiguration | undefined;
@@ -174,10 +173,17 @@ async function loadProjectConfig(refresh = false): Promise<EclipseProjectConfig 
 		return projectConfig;
 	}
 	try {
+		const workspaceFolder = vscode.window.activeTextEditor
+			? vscode.workspace.getWorkspaceFolder(vscode.window.activeTextEditor.document.uri)
+			: vscode.workspace.workspaceFolders?.[0];
+		if (!workspaceFolder) {
+			void vscode.window.showErrorMessage('Open an Eclipse project folder in the VS Code workspace first.');
+			return undefined;
+		}
 		const environment = vscode.workspace
 			.getConfiguration('kostal-compile-commands')
 			.get<Record<string, string>>('environment', {});
-		projectConfig = await analyzer.analyze(environment);
+		projectConfig = await new EclipseAnalyzer(workspaceFolder.uri.fsPath).analyze(environment);
 		const savedTarget = workspaceState?.get<{ name: string; path: string }>(SELECTED_TARGET_KEY);
 		selectedTarget = projectConfig.targets.find((target) =>
 			target.name === savedTarget?.name && target.path === savedTarget.path,

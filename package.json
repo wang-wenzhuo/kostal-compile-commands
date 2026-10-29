@@ -2,10 +2,10 @@
   "name": "kostal-compile-commands",
   "displayName": "kostal-compile-commands",
   "description": "Generate compile_commands.json from Eclipse CDT projects for clangd.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "icon": "favicon.ico",
   "engines": {
-    "vscode": "^1.140.0"
+    "vscode": "^1.99.0"
   },
   "categories": [
     "Other"
@@ -66,14 +66,14 @@
     "test": "vscode-test"
   },
   "devDependencies": {
-    "@types/vscode": "^1.140.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
-    "typescript-eslint": "^8.61.1",
+    "@types/vscode": "1.99.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.0.0",
     "eslint": "^10.5.0",
     "typescript": "^6.0.3",
-    "@vscode/test-cli": "^0.0.15",
-    "@vscode/test-electron": "^3.0.0"
+    "typescript-eslint": "^8.61.1"
   },
   "overrides": {
     "diff": "^8.0.4",

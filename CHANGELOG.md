@@ -4,6 +4,11 @@ All notable changes to the "kostal-compile-commands" extension will be documente
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.1.1] - 2026-10-29
+
+- Resolve the Eclipse project directory from the open VS Code workspace instead of a hard-coded host path.
+- Align the VS Code API type dependency with the minimum supported VS Code version.
+
 ## [0.1.0] - 2026-10-29
 
 - Initial preview release.

@@ -1,8 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 
-const DEFAULT_PROJECT_DIRECTORY = 'D:\\svn-local\\Chery\\V3X\\P09120_CDU\\Appl\\trunk';
-
 interface XmlNode {
 	name: string;
 	attributes: Record<string, string>;
@@ -50,7 +48,7 @@ export interface EclipseProjectConfig {
 
 /** Reads Eclipse CDT project metadata and combines it into a usable config. */
 export class EclipseAnalyzer {
-	constructor(private readonly projectDirectory = DEFAULT_PROJECT_DIRECTORY) {}
+	constructor(private readonly projectDirectory: string) {}
 
 async analyze(environmentOverrides: Record<string, string> = {}): Promise<EclipseProjectConfig> {
 		const [projectXml, cprojectXml, preferences] = await Promise.all([

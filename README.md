@@ -1,6 +1,6 @@
 # KOSTAL Compile Commands
 
-**Version 0.1.0 preview**
+**Version 0.1.1 preview**
 
 Generate a TASKING-compatible `compile_commands.json` from an Eclipse CDT project's Make dry-run output and configure clangd to use it.
 
@@ -67,6 +67,11 @@ Existing clangd arguments unrelated to these managed options are preserved.
 - The parser is tailored to TASKING `cctc.exe` output from the project's Make wrapper.
 
 ## Release Notes
+
+### 0.1.1
+
+- Resolve the project directory from the open VS Code workspace.
+- Align the VS Code API type dependency with the minimum supported VS Code version.
 
 ### 0.1.0
 
