@@ -1,6 +1,6 @@
 # KOSTAL Compile Commands
 
-**Version 0.1.1 preview**
+**Version 1.0.0**
 
 Generate a TASKING-compatible `compile_commands.json` from an Eclipse CDT project's Make dry-run output and configure clangd to use it.
 
