@@ -32,9 +32,6 @@ export interface EclipseBuildConfiguration {
 
 export interface EclipseBuildTarget {
 	name: string;
-	path: string;
-	command?: string;
-	arguments?: string;
 }
 
 export interface EclipseProjectConfig {
@@ -100,6 +97,8 @@ async analyze(environmentOverrides: Record<string, string> = {}): Promise<Eclips
 			};
 		});
 
+		const targets = await readExistingTargets(buildTargets, this.projectDirectory);
+
 		return {
 			rootDirectory: this.projectDirectory,
 			projectName: findFirst(projectDescription, 'name')?.text ?? '',
@@ -113,14 +112,95 @@ async analyze(environmentOverrides: Record<string, string> = {}): Promise<Eclips
 				.map((nature) => nature.text ?? '')
 				.filter(Boolean),
 			configurations,
-			targets: buildTargets ? findAll(buildTargets, 'target').map((target) => ({
-				name: target.attributes.name ?? '',
-				path: target.attributes.path ?? '',
-				command: findFirst(target, 'buildCommand')?.text,
-				arguments: findFirst(target, 'buildArguments')?.text,
-			})).filter((target) => target.name.length > 0) : [],
+			targets,
 		};
 	}
+}
+
+async function readExistingTargets(buildTargets: XmlNode | undefined, projectDirectory: string): Promise<EclipseBuildTarget[]> {
+	if (!buildTargets) {
+		return [];
+	}
+
+	const parsedTargets = findAll(buildTargets, 'target').map((target) => ({
+		name: target.attributes.name ?? '',
+		path: target.attributes.path,
+		command: target.attributes.command ?? findFirst(target, 'buildCommand')?.text,
+	}));
+	const existingTargets: EclipseBuildTarget[] = [];
+
+	for (const target of parsedTargets) {
+		if (!target.name || !target.path && !target.command) {
+			continue;
+		}
+		const targetDirectory = target.path ? resolveProjectPath(projectDirectory, target.path) : projectDirectory;
+		const pathIsValid = !target.path || await pathExists(targetDirectory);
+		const commandIsValid = !target.command || await commandExists(target.command, targetDirectory, projectDirectory);
+		if (pathIsValid && commandIsValid) {
+			existingTargets.push({ name: target.name });
+		}
+	}
+
+	return existingTargets;
+}
+
+function resolveProjectPath(projectDirectory: string, value: string): string {
+	const expandedPath = value.replace(/\$\{ProjDirPath\}/gi, projectDirectory);
+	return path.resolve(projectDirectory, expandedPath);
+}
+
+async function pathExists(filePath: string): Promise<boolean> {
+	try {
+		await fs.stat(filePath);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+async function commandExists(command: string, targetDirectory: string, projectDirectory: string): Promise<boolean> {
+	const commandPath = getCommandPath(command);
+	if (!commandPath) {
+		return false;
+	}
+	const expandedCommand = commandPath.replace(/\$\{ProjDirPath\}/gi, projectDirectory);
+	const hasPath = path.isAbsolute(expandedCommand) || /[\\/]/.test(expandedCommand);
+	const searchPaths = hasPath
+		? [path.resolve(targetDirectory, expandedCommand)]
+		: [targetDirectory, ...(process.env.PATH ?? '').split(path.delimiter).filter(Boolean)]
+			.flatMap((directory) => getCommandCandidates(expandedCommand)
+				.map((name) => path.join(directory, name)));
+
+	for (const filePath of searchPaths) {
+		try {
+			if ((await fs.stat(filePath)).isFile()) {
+				return true;
+			}
+		} catch {
+			// Continue searching PATH entries.
+		}
+	}
+	return false;
+}
+
+function getCommandPath(command: string): string | undefined {
+	const trimmed = command.trim();
+	if (!trimmed) {
+		return undefined;
+	}
+	const quoted = trimmed.match(/^(?:"([^"]+)"|'([^']+)'|([^\s]+))/);
+	return quoted?.[1] ?? quoted?.[2] ?? quoted?.[3];
+}
+
+function getCommandCandidates(command: string): string[] {
+	if (process.platform !== 'win32') {
+		return [command];
+	}
+	if (path.extname(command)) {
+		return [command];
+	}
+	const extensions = (process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';');
+	return [command, ...extensions.map((extension) => `${command}${extension}`)];
 }
 
 function parseXml(xml: string): XmlNode {

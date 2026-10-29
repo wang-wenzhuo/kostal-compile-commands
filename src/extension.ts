@@ -8,6 +8,7 @@ import {
 	type EclipseProjectConfig,
 } from './eclipseAnalyzer';
 import { CompileCommandsExecutor } from './compileCommandsExecutor';
+import { BuildExecutor } from './buildExecutor';
 
 let projectConfig: EclipseProjectConfig | undefined;
 let selectedTarget: EclipseBuildTarget | undefined;
@@ -58,15 +59,11 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 		const selected = await vscode.window.showQuickPick(config.targets.map((target) => ({
 			label: target.name,
-			description: target.path,
 			target,
 		})), { placeHolder: vscode.l10n.t('Select an Eclipse build target') });
 		if (selected) {
 			selectedTarget = selected.target;
-			await workspaceState?.update(SELECTED_TARGET_KEY, {
-				name: selected.target.name,
-				path: selected.target.path,
-			});
+			await workspaceState?.update(SELECTED_TARGET_KEY, selected.target.name);
 			updateStatusBar();
 		}
 	}));
@@ -127,11 +124,28 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 	}));
 
-	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.build', () => {
-		console.log('[Build placeholder]', {
-			target: selectedTarget,
-			configuration: selectedConfiguration,
-		});
+	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.build', async () => {
+		const config = await loadProjectConfig();
+		if (!config || !selectedConfiguration || !selectedTarget) {
+			void vscode.window.showErrorMessage(vscode.l10n.t('Select a build target and configuration first.'));
+			return;
+		}
+
+		try {
+			const target = selectedTarget;
+			const { cwd, env, command } = new BuildExecutor(config, selectedConfiguration).getTerminalOptions(target);
+			const terminal = vscode.window.createTerminal({
+				name: vscode.l10n.t('Build: {0}', target.name),
+				cwd,
+				env,
+			});
+			context.subscriptions.push(terminal);
+			terminal.show(true);
+			terminal.sendText(command, true);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			void vscode.window.showErrorMessage(vscode.l10n.t('Build failed: {0}', message));
+		}
 	}));
 
 	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.analyzeEclipseProject', async () => {
@@ -193,9 +207,10 @@ async function loadProjectConfig(refresh = false): Promise<EclipseProjectConfig 
 			.getConfiguration('kostal-compile-commands')
 			.get<Record<string, string>>('environment', {});
 		projectConfig = await new EclipseAnalyzer(workspaceFolder.uri.fsPath).analyze(environment);
-		const savedTarget = workspaceState?.get<{ name: string; path: string }>(SELECTED_TARGET_KEY);
+		const savedTarget = workspaceState?.get<string | { name: string }>(SELECTED_TARGET_KEY);
+		const savedTargetName = typeof savedTarget === 'string' ? savedTarget : savedTarget?.name;
 		selectedTarget = projectConfig.targets.find((target) =>
-			target.name === savedTarget?.name && target.path === savedTarget.path,
+			target.name === savedTargetName,
 		) ?? projectConfig.targets[0];
 		const savedConfigurationId = workspaceState?.get<string>(SELECTED_CONFIGURATION_KEY);
 		selectedConfiguration = projectConfig.configurations.find((configuration) =>

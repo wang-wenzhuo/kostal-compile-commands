@@ -13,10 +13,11 @@ Generate a TASKING-compatible `compile_commands.json` from an Eclipse CDT projec
 - Configures clangd to read the generated database from `BuildTools/Common/Make/`.
 - Adds clangd diagnostics configuration to suppress `unused-includes` warnings.
 - Shows staged progress and allows the user to cancel command generation.
+- Opens a terminal with the selected Eclipse configuration's environment and runs `make.bat <target>`.
 
 ## Build Status
 
-The **Build** button is not implemented in this preview. It currently logs the selected target and configuration to the extension host console and does not start a build.
+The **Build** button opens a VS Code terminal in the selected Eclipse configuration's build directory, injects that configuration's environment, and runs its configured build command with the selected target name.
 
 ## Requirements
 
@@ -29,8 +30,8 @@ The **Build** button is not implemented in this preview. It currently logs the s
 
 1. Open the Eclipse CDT project in VS Code.
 2. Select a build target and build configuration from the status bar.
-3. Select **compile_commands** to generate the database. This preview uses the `all_rebuild` target with verbose output enabled.
-4. After generation, the extension writes workspace-level `clangd.arguments` settings to use the compilation database and suppress unused include diagnostics.
+3. Select **Build** to build the selected target, or select **compile_commands** to generate the database. Compilation database generation uses the `all_rebuild` target with verbose output enabled.
+4. After database generation, the extension writes workspace-level `clangd.arguments` settings to use the compilation database and suppress unused include diagnostics.
 
 The generated files are written under `BuildTools/Common/Make/`.
 
@@ -62,7 +63,6 @@ Existing clangd arguments unrelated to these managed options are preserved.
 
 ## Preview Limitations
 
-- The Build button is a placeholder and does not build the selected target.
 - Compile command generation currently uses `all_rebuild` regardless of the selected target.
 - The parser is tailored to TASKING `cctc.exe` output from the project's Make wrapper.
 
