@@ -1,9 +1,10 @@
 {
   "name": "kostal-compile-commands",
-  "displayName": "kostal-compile-commands",
-  "description": "Generate compile_commands.json from Eclipse CDT projects for clangd.",
+  "displayName": "%extension.displayName%",
+  "description": "%extension.description%",
   "version": "0.1.1",
   "icon": "favicon.ico",
+  "l10n": "./l10n",
   "engines": {
     "vscode": "^1.99.0"
   },
@@ -14,12 +15,12 @@
     "llvm-vs-code-extensions.vscode-clangd"
   ],
   "activationEvents": [
-    "onStartupFinished"
+    "workspaceContains:.project"
   ],
   "main": "./out/extension.js",
   "contributes": {
     "configuration": {
-      "title": "Kostal Compile Commands",
+      "title": "%configuration.title%",
       "properties": {
         "kostal-compile-commands.environment": {
           "type": "object",
@@ -27,7 +28,7 @@
             "eclipse_home": "D:\\devtools\\Kostal-Eclipse-SWENG",
             "MSYS": "D:\\devtools\\Kostal-Eclipse-SWENG\\msys64\\usr\\bin"
           },
-          "description": "Environment variables to add or override in analyzed Eclipse build configurations.",
+          "description": "%configuration.environment.description%",
           "additionalProperties": {
             "type": "string"
           }
@@ -37,23 +38,23 @@
     "commands": [
       {
         "command": "kostal-compile-commands.analyzeEclipseProject",
-        "title": "Analyze Eclipse Project Configuration"
+        "title": "%command.analyze.title%"
       },
       {
         "command": "kostal-compile-commands.selectBuildTarget",
-        "title": "Select Eclipse Build Target"
+        "title": "%command.selectBuildTarget.title%"
       },
       {
         "command": "kostal-compile-commands.selectBuildConfiguration",
-        "title": "Select Eclipse Build Configuration"
+        "title": "%command.selectBuildConfiguration.title%"
       },
       {
         "command": "kostal-compile-commands.generateCompileCommands",
-        "title": "Generate compile_commands.json"
+        "title": "%command.generateCompileCommands.title%"
       },
       {
         "command": "kostal-compile-commands.build",
-        "title": "Build Selected Eclipse Target"
+        "title": "%command.build.title%"
       }
     ]
   },

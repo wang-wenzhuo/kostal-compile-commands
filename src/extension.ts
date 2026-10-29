@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
 	EclipseAnalyzer,
@@ -18,26 +19,30 @@ const SELECTED_TARGET_KEY = 'kostal-compile-commands.selectedTarget';
 const SELECTED_CONFIGURATION_KEY = 'kostal-compile-commands.selectedConfiguration';
 
 export function activate(context: vscode.ExtensionContext) {
+	if (!getEclipseWorkspaceFolders().length) {
+		return;
+	}
+
 	workspaceState = context.workspaceState;
 	const targetStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
 	targetStatus.command = 'kostal-compile-commands.selectBuildTarget';
-	targetStatus.tooltip = 'Select Eclipse build target';
+	targetStatus.tooltip = vscode.l10n.t('Select Eclipse build target');
 	const configurationStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 99);
 	configurationStatus.command = 'kostal-compile-commands.selectBuildConfiguration';
-	configurationStatus.tooltip = 'Select Eclipse build configuration';
+	configurationStatus.tooltip = vscode.l10n.t('Select Eclipse build configuration');
 	const compileCommandsStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 98);
-	compileCommandsStatus.text = '$(file-code) compile_commands';
+	compileCommandsStatus.text = `$(file-code) ${vscode.l10n.t('compile_commands')}`;
 	compileCommandsStatus.command = 'kostal-compile-commands.generateCompileCommands';
-	compileCommandsStatus.tooltip = 'Generate compile_commands.json';
+	compileCommandsStatus.tooltip = vscode.l10n.t('Generate compile_commands.json');
 	const buildStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 97);
-	buildStatus.text = '$(play) Build';
+	buildStatus.text = `$(play) ${vscode.l10n.t('Build')}`;
 	buildStatus.command = 'kostal-compile-commands.build';
-	buildStatus.tooltip = 'Build selected target';
+	buildStatus.tooltip = vscode.l10n.t('Build selected target');
 	context.subscriptions.push(targetStatus, configurationStatus, compileCommandsStatus, buildStatus);
 
 	const updateStatusBar = () => {
-		targetStatus.text = `$(list-tree) ${selectedTarget?.name ?? 'Target'}`;
-		configurationStatus.text = `$(settings-gear) ${selectedConfiguration?.name ?? 'Configuration'}`;
+		targetStatus.text = `$(list-tree) ${selectedTarget?.name ?? vscode.l10n.t('Target')}`;
+		configurationStatus.text = `$(settings-gear) ${selectedConfiguration?.name ?? vscode.l10n.t('Configuration')}`;
 	};
 	updateStatusBar();
 	targetStatus.show();
@@ -55,7 +60,7 @@ export function activate(context: vscode.ExtensionContext) {
 			label: target.name,
 			description: target.path,
 			target,
-		})), { placeHolder: 'Select an Eclipse build target' });
+		})), { placeHolder: vscode.l10n.t('Select an Eclipse build target') });
 		if (selected) {
 			selectedTarget = selected.target;
 			await workspaceState?.update(SELECTED_TARGET_KEY, {
@@ -75,7 +80,7 @@ export function activate(context: vscode.ExtensionContext) {
 			label: configuration.name,
 			description: configuration.id,
 			configuration,
-		})), { placeHolder: 'Select an Eclipse build configuration' });
+		})), { placeHolder: vscode.l10n.t('Select an Eclipse build configuration') });
 		if (selected) {
 			selectedConfiguration = selected.configuration;
 			await workspaceState?.update(SELECTED_CONFIGURATION_KEY, selected.configuration.id);
@@ -89,7 +94,7 @@ export function activate(context: vscode.ExtensionContext) {
 		const config = await loadProjectConfig();
 		const buildConfiguration = configurationArgument ?? selectedConfiguration;
 		if (!config || !buildConfiguration) {
-			void vscode.window.showErrorMessage('Select an Eclipse build configuration first.');
+			void vscode.window.showErrorMessage(vscode.l10n.t('Select an Eclipse build configuration first.'));
 			return;
 		}
 
@@ -97,7 +102,7 @@ export function activate(context: vscode.ExtensionContext) {
 			const cancellation = new AbortController();
 			const count = await vscode.window.withProgress({
 				location: vscode.ProgressLocation.Notification,
-				title: 'Generating compile_commands.json',
+				title: vscode.l10n.t('Generating compile_commands.json'),
 				cancellable: true,
 			}, async (progress, token) => {
 				const cancellationListener = token.onCancellationRequested(() => cancellation.abort());
@@ -106,19 +111,19 @@ export function activate(context: vscode.ExtensionContext) {
 				}
 				return new CompileCommandsExecutor(config, buildConfiguration).generate(
 					buildConfiguration,
-					(stage) => progress.report({ message: `${stage} (${buildConfiguration.name} / all_rebuild)` }),
+					(stage) => progress.report({ message: vscode.l10n.t('{0} ({1} / all_rebuild)', stage, buildConfiguration.name) }),
 					cancellation.signal,
 				).finally(() => cancellationListener.dispose());
 			});
 			await configureClangdCompileCommands(config.rootDirectory);
-			void vscode.window.showInformationMessage(`Generated compile_commands.json with ${count} entries.`);
+			void vscode.window.showInformationMessage(vscode.l10n.t('Generated compile_commands.json with {0} entries.', count));
 		} catch (error) {
 			if (error instanceof Error && /cancelled/i.test(error.message)) {
-				void vscode.window.showInformationMessage('compile_commands generation cancelled.');
+				void vscode.window.showInformationMessage(vscode.l10n.t('compile_commands generation cancelled.'));
 				return;
 			}
 			const message = error instanceof Error ? error.message : String(error);
-			void vscode.window.showErrorMessage(`compile_commands generation failed: ${message}`);
+			void vscode.window.showErrorMessage(vscode.l10n.t('compile_commands generation failed: {0}', message));
 		}
 	}));
 
@@ -173,11 +178,15 @@ async function loadProjectConfig(refresh = false): Promise<EclipseProjectConfig 
 		return projectConfig;
 	}
 	try {
-		const workspaceFolder = vscode.window.activeTextEditor
+		const eligibleWorkspaceFolders = getEclipseWorkspaceFolders();
+		const activeWorkspaceFolder = vscode.window.activeTextEditor
 			? vscode.workspace.getWorkspaceFolder(vscode.window.activeTextEditor.document.uri)
-			: vscode.workspace.workspaceFolders?.[0];
+			: undefined;
+		const workspaceFolder = activeWorkspaceFolder && eligibleWorkspaceFolders.includes(activeWorkspaceFolder)
+			? activeWorkspaceFolder
+			: eligibleWorkspaceFolders[0];
 		if (!workspaceFolder) {
-			void vscode.window.showErrorMessage('Open an Eclipse project folder in the VS Code workspace first.');
+			void vscode.window.showErrorMessage(vscode.l10n.t('Open an Eclipse project folder containing .project and .cproject in the VS Code workspace first.'));
 			return undefined;
 		}
 		const environment = vscode.workspace
@@ -195,9 +204,15 @@ async function loadProjectConfig(refresh = false): Promise<EclipseProjectConfig 
 		return projectConfig;
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
-		void vscode.window.showErrorMessage(`Eclipse project analysis failed: ${message}`);
+		void vscode.window.showErrorMessage(vscode.l10n.t('Eclipse project analysis failed: {0}', message));
 		return undefined;
 	}
+}
+
+function getEclipseWorkspaceFolders(): readonly vscode.WorkspaceFolder[] {
+	return (vscode.workspace.workspaceFolders ?? []).filter(({ uri }) =>
+		fs.existsSync(path.join(uri.fsPath, '.project')) && fs.existsSync(path.join(uri.fsPath, '.cproject')),
+	);
 }
 
 export function deactivate() {}

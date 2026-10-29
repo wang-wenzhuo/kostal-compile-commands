@@ -1,0 +1,20 @@
+{
+  "Select Eclipse build target": "选择 Eclipse 构建目标",
+  "Select Eclipse build configuration": "选择 Eclipse 构建配置",
+  "compile_commands": "编译命令",
+  "Generate compile_commands.json": "生成 compile_commands.json",
+  "Build": "构建",
+  "Build selected target": "构建所选目标",
+  "Target": "目标",
+  "Configuration": "配置",
+  "Select an Eclipse build target": "选择 Eclipse 构建目标",
+  "Select an Eclipse build configuration": "选择 Eclipse 构建配置",
+  "Select an Eclipse build configuration first.": "请先选择 Eclipse 构建配置。",
+  "Generating compile_commands.json": "正在生成 compile_commands.json",
+  "{0} ({1} / all_rebuild)": "{0}（{1} / all_rebuild）",
+  "Generated compile_commands.json with {0} entries.": "已生成 compile_commands.json，包含 {0} 条记录。",
+  "compile_commands generation cancelled.": "已取消生成 compile_commands。",
+  "compile_commands generation failed: {0}": "生成 compile_commands 失败：{0}",
+  "Open an Eclipse project folder containing .project and .cproject in the VS Code workspace first.": "请先在 VS Code 工作区中打开同时包含 .project 和 .cproject 的 Eclipse 项目文件夹。",
+  "Eclipse project analysis failed: {0}": "分析 Eclipse 项目失败：{0}"
+}

@@ -1,0 +1,11 @@
+{
+  "extension.displayName": "Kostal 编译命令",
+  "extension.description": "从 Eclipse CDT 项目生成供 clangd 使用的 compile_commands.json。",
+  "configuration.title": "Kostal 编译命令",
+  "configuration.environment.description": "添加或覆盖分析 Eclipse 构建配置时使用的环境变量。",
+  "command.analyze.title": "分析 Eclipse 项目配置",
+  "command.selectBuildTarget.title": "选择 Eclipse 构建目标",
+  "command.selectBuildConfiguration.title": "选择 Eclipse 构建配置",
+  "command.generateCompileCommands.title": "生成 compile_commands.json",
+  "command.build.title": "构建所选 Eclipse 目标"
+}
