@@ -14,6 +14,8 @@ let projectConfig: EclipseProjectConfig | undefined;
 let selectedTarget: EclipseBuildTarget | undefined;
 let selectedConfiguration: EclipseBuildConfiguration | undefined;
 let analysisOutput: vscode.OutputChannel | undefined;
+let buildOutput: vscode.OutputChannel | undefined;
+let buildDiagnostics: vscode.DiagnosticCollection | undefined;
 let workspaceState: vscode.Memento | undefined;
 
 const SELECTED_TARGET_KEY = 'kostal-compile-commands.selectedTarget';
@@ -25,6 +27,8 @@ export function activate(context: vscode.ExtensionContext) {
 	}
 
 	workspaceState = context.workspaceState;
+	buildDiagnostics = vscode.languages.createDiagnosticCollection('kostal-build');
+	context.subscriptions.push(buildDiagnostics);
 	const targetStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
 	targetStatus.command = 'kostal-compile-commands.selectBuildTarget';
 	targetStatus.tooltip = vscode.l10n.t('Select Eclipse build target');
@@ -140,8 +144,61 @@ export function activate(context: vscode.ExtensionContext) {
 				env,
 			});
 			context.subscriptions.push(terminal);
+			if (!buildOutput) {
+				buildOutput = vscode.window.createOutputChannel(vscode.l10n.t('Build Output'));
+				context.subscriptions.push(buildOutput);
+			}
+			buildOutput.clear();
+			buildDiagnostics?.clear();
+			buildOutput.appendLine(vscode.l10n.t('Building target: {0}', target.name));
+			buildOutput.show(true);
+			let outputLineBuffer = '';
+			const diagnosticsByFile = new Map<string, vscode.Diagnostic[]>();
+			const appendOutput = (data: string) => {
+				buildOutput?.append(data);
+				outputLineBuffer += data;
+				const lines = outputLineBuffer.split(/\r?\n/);
+				outputLineBuffer = lines.pop() ?? '';
+				for (const line of lines) {
+					publishBuildDiagnostic(line, cwd, diagnosticsByFile);
+				}
+			};
+
+			const executeBuild = async (shellIntegration: vscode.TerminalShellIntegration) => {
+				try {
+					const execution = shellIntegration.executeCommand(command);
+					const endListener = vscode.window.onDidEndTerminalShellExecution((event) => {
+						if (event.execution === execution) {
+							buildOutput?.appendLine(vscode.l10n.t('\nBuild finished with exit code: {0}', event.exitCode ?? 'unknown'));
+							endListener.dispose();
+						}
+					});
+					context.subscriptions.push(endListener);
+					for await (const data of execution.read()) {
+						appendOutput(data);
+					}
+					if (outputLineBuffer) {
+						publishBuildDiagnostic(outputLineBuffer, cwd, diagnosticsByFile);
+					}
+				} catch (error) {
+					const message = error instanceof Error ? error.message : String(error);
+					buildOutput?.appendLine(vscode.l10n.t('\nFailed to read build output: {0}', message));
+				}
+			};
+
+			if (terminal.shellIntegration) {
+				void executeBuild(terminal.shellIntegration);
+			} else {
+				const integrationListener = vscode.window.onDidChangeTerminalShellIntegration(({ terminal: changedTerminal, shellIntegration }) => {
+					if (changedTerminal !== terminal) {
+						return;
+					}
+					integrationListener.dispose();
+					void executeBuild(shellIntegration);
+				});
+					context.subscriptions.push(integrationListener);
+			}
 			terminal.show(true);
-			terminal.sendText(command, true);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			void vscode.window.showErrorMessage(vscode.l10n.t('Build failed: {0}', message));
@@ -162,6 +219,47 @@ export function activate(context: vscode.ExtensionContext) {
 	}));
 }
 
+function publishBuildDiagnostic(
+	outputLine: string,
+	workingDirectory: string,
+	diagnosticsByFile: Map<string, vscode.Diagnostic[]>,
+): void {
+	const line = outputLine.replace(/\x1B\[[0-?]*[ -/]*[@-~]/g, '').trim();
+	const ctcMatch = /\bctc\s+([EWI])(\d+):\s*\["?(.+?)"?\s+(\d+)\/(\d+)\]\s*(.*)$/i.exec(line);
+	const standardMatch = /^(.+?):(\d+):(\d+):\s*(error|warning|info|note):\s*(.*)$/i.exec(line);
+	if (!ctcMatch && !standardMatch) {
+		return;
+	}
+
+	const filePath = ctcMatch?.[3] ?? standardMatch?.[1];
+	const lineNumber = Number(ctcMatch?.[4] ?? standardMatch?.[2]);
+	const columnNumber = Number(ctcMatch?.[5] ?? standardMatch?.[3]);
+	const severityText = ctcMatch?.[1].toUpperCase() ?? standardMatch?.[4].toLowerCase();
+	const message = ctcMatch?.[6] || line;
+	if (!filePath || !Number.isFinite(lineNumber) || !Number.isFinite(columnNumber)) {
+		return;
+	}
+
+	const severity = severityText === 'E' || severityText === 'error'
+		? vscode.DiagnosticSeverity.Error
+		: severityText === 'W' || severityText === 'warning'
+			? vscode.DiagnosticSeverity.Warning
+			: vscode.DiagnosticSeverity.Information;
+	const uri = vscode.Uri.file(path.isAbsolute(filePath) ? filePath : path.resolve(workingDirectory, filePath));
+	const diagnostic = new vscode.Diagnostic(
+		new vscode.Range(Math.max(0, lineNumber - 1), Math.max(0, columnNumber - 1), Math.max(0, lineNumber - 1), Math.max(0, columnNumber)),
+		message,
+		severity,
+	);
+	diagnostic.source = ctcMatch ? 'CTC' : 'Compiler';
+	diagnostic.code = ctcMatch ? `ctc ${ctcMatch[1].toUpperCase()}${ctcMatch[2]}` : severityText;
+
+	const diagnostics = diagnosticsByFile.get(uri.toString()) ?? [];
+	diagnostics.push(diagnostic);
+	diagnosticsByFile.set(uri.toString(), diagnostics);
+	buildDiagnostics?.set(uri, diagnostics);
+}
+
 async function configureClangdCompileCommands(projectDirectory: string): Promise<void> {
 	const workspaceFolder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(projectDirectory));
 	if (!workspaceFolder) {
@@ -173,14 +271,14 @@ async function configureClangdCompileCommands(projectDirectory: string): Promise
 	const makeDirectory = path.join(projectDirectory, 'BuildTools', 'Common', 'Make');
 	const relativeMakeDirectory = path.relative(workspaceFolder.uri.fsPath, makeDirectory).replace(/\\/g, '/');
 	const compileCommandsArgument = `--compile-commands-dir=./${relativeMakeDirectory}/`;
-	const diagnosticsArgument = '--config={ Diagnostics: { Suppress: [unused-includes] } }';
+	const diagnosticsArgument = [''];
 	const preservedArguments = existingArguments.filter((argument) =>
-		!argument.startsWith('--compile-commands-dir=') && argument !== diagnosticsArgument,
+		!argument.startsWith('--compile-commands-dir=') && diagnosticsArgument.every((diagArg) => !argument.startsWith(diagArg)),
 	);
 
 	await settings.update(
 		'arguments',
-		[...preservedArguments, compileCommandsArgument, diagnosticsArgument],
+		[...preservedArguments, compileCommandsArgument, ...diagnosticsArgument],
 		(vscode.workspace.workspaceFolders?.length ?? 0) > 1
 			? vscode.ConfigurationTarget.WorkspaceFolder
 			: vscode.ConfigurationTarget.Workspace,
