@@ -55,7 +55,6 @@ After successful generation, the extension manages these clangd arguments in wor
 ```json
 "clangd.arguments": [
   "--compile-commands-dir=./BuildTools/Common/Make/",
-  "--config={ Diagnostics: { Suppress: [unused-includes] } }"
 ]
 ```
 
