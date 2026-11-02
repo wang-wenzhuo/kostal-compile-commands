@@ -1,6 +1,6 @@
 # KOSTAL Compile Commands
 
-**Version 1.0.0**
+**Version 1.0.2**
 
 Generate a TASKING-compatible `compile_commands.json` from an Eclipse CDT project's Make dry-run output and configure clangd to use it.
 
@@ -39,6 +39,8 @@ The generated files are written under `BuildTools/Common/Make/`.
 
 `kostal-compile-commands.environment` adds or overrides environment variable values used when analyzing and executing an Eclipse configuration.
 
+`kostal-compile-commands.makePath` is prepended to `PATH` when the extension runs `make.exe` to generate `compile_commands.json`. Its default is `D:\devtools\Kostal-Eclipse-SWENG\msys64\usr\bin`.
+
 Example:
 
 ```json
@@ -46,7 +48,8 @@ Example:
   "kostal-compile-commands.environment": {
     "eclipse_home": "D:/devtools/Kostal-Eclipse-SWENG",
     "MSYS": "D:/devtools/Kostal-Eclipse-SWENG/msys64/usr/bin"
-  }
+  },
+  "kostal-compile-commands.makePath": "D:/devtools/Kostal-Eclipse-SWENG/msys64/usr/bin"
 }
 ```
 
@@ -64,14 +67,3 @@ Existing clangd arguments unrelated to these managed options are preserved.
 
 - Compile command generation currently uses `all_rebuild` regardless of the selected target.
 - The parser is tailored to TASKING `cctc.exe` output from the project's Make wrapper.
-
-## Release Notes
-
-### 0.1.1
-
-- Resolve the project directory from the open VS Code workspace.
-- Align the VS Code API type dependency with the minimum supported VS Code version.
-
-### 0.1.0
-
-- Initial preview release with Eclipse configuration selection, compilation database generation, and clangd setup.

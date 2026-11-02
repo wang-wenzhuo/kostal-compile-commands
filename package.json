@@ -2,7 +2,7 @@
   "name": "kostal-compile-commands",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "icon": "favicon.ico",
   "l10n": "./l10n",
   "engines": {

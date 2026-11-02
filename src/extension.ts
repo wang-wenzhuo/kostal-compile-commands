@@ -272,14 +272,13 @@ async function configureClangdCompileCommands(projectDirectory: string): Promise
 	const makeDirectory = path.join(projectDirectory, 'BuildTools', 'Common', 'Make');
 	const relativeMakeDirectory = path.relative(workspaceFolder.uri.fsPath, makeDirectory).replace(/\\/g, '/');
 	const compileCommandsArgument = `--compile-commands-dir=./${relativeMakeDirectory}/`;
-	const diagnosticsArgument = [''];
 	const preservedArguments = existingArguments.filter((argument) =>
-		!argument.startsWith('--compile-commands-dir=') && diagnosticsArgument.every((diagArg) => !argument.startsWith(diagArg)),
+		!argument.startsWith('--compile-commands-dir=')
 	);
 
 	await settings.update(
 		'arguments',
-		[...preservedArguments, compileCommandsArgument, ...diagnosticsArgument],
+		[...preservedArguments, compileCommandsArgument],
 		(vscode.workspace.workspaceFolders?.length ?? 0) > 1
 			? vscode.ConfigurationTarget.WorkspaceFolder
 			: vscode.ConfigurationTarget.Workspace,
