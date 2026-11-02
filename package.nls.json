@@ -1,12 +1,13 @@
 {
-  "extension.displayName": "Kostal Compile Commands",
-  "extension.description": "Generate compile_commands.json from Eclipse CDT projects for clangd.",
-  "configuration.title": "Kostal Compile Commands",
-  "configuration.environment.description": "Environment variables to add or override in analyzed Eclipse build configurations.",
-  "configuration.makePath.description": "Directory prepended to PATH when running make to generate compile_commands.json.",
-  "command.analyze.title": "Analyze Eclipse Project Configuration",
-  "command.selectBuildTarget.title": "Select Eclipse Build Target",
-  "command.selectBuildConfiguration.title": "Select Eclipse Build Configuration",
-  "command.generateCompileCommands.title": "Generate compile_commands.json",
-  "command.build.title": "Build Selected Eclipse Target"
+  "extension.displayName": "Kostal Commands: Kostal Compile Commands",
+  "extension.description": "Kostal Commands: Generate compile_commands.json from Eclipse CDT projects for clangd.",
+  "configuration.title": "Kostal Commands: Kostal Compile Commands",
+  "configuration.environment.description": "Kostal Commands: Environment variables to add or override in analyzed Eclipse build configurations.",
+  "configuration.makePath.description": "Kostal Commands: Directory prepended to PATH when running make to generate compile_commands.json.",
+  "command.analyze.title": "Kostal Commands: Analyze Eclipse Project Configuration",
+  "command.selectBuildTarget.title": "Kostal Commands: Select Eclipse Build Target",
+  "command.selectBuildConfiguration.title": "Kostal Commands: Select Eclipse Build Configuration",
+  "command.generateCompileCommands.title": "Kostal Commands: Generate compile_commands.json",
+  "command.build.title": "Kostal Commands: Build Selected Eclipse Target",
+  "command.buildDebug.title": "Kostal Commands: Build Debug Selected Eclipse Target"
 }

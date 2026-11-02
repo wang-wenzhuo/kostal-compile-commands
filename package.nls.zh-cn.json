@@ -1,12 +1,13 @@
 {
-  "extension.displayName": "Kostal 编译命令",
-  "extension.description": "从 Eclipse CDT 项目生成供 clangd 使用的 compile_commands.json。",
-  "configuration.title": "Kostal 编译命令",
-  "configuration.environment.description": "添加或覆盖分析 Eclipse 构建配置时使用的环境变量。",
-  "configuration.makePath.description": "生成 compile_commands.json 时运行 make 所使用的 PATH 前置目录。",
-  "command.analyze.title": "分析 Eclipse 项目配置",
-  "command.selectBuildTarget.title": "选择 Eclipse 构建目标",
-  "command.selectBuildConfiguration.title": "选择 Eclipse 构建配置",
-  "command.generateCompileCommands.title": "生成 compile_commands.json",
-  "command.build.title": "构建所选 Eclipse 目标"
+  "extension.displayName": "Kostal Commands: Kostal 编译命令",
+  "extension.description": "Kostal Commands: 从 Eclipse CDT 项目生成供 clangd 使用的 compile_commands.json。",
+  "configuration.title": "Kostal Commands: Kostal 编译命令",
+  "configuration.environment.description": "Kostal Commands: 添加或覆盖分析 Eclipse 构建配置时使用的环境变量。",
+  "configuration.makePath.description": "Kostal Commands: 生成 compile_commands.json 时运行 make 所使用的 PATH 前置目录。",
+  "command.analyze.title": "Kostal Commands: 分析 Eclipse 项目配置",
+  "command.selectBuildTarget.title": "Kostal Commands: 选择 Eclipse 构建目标",
+  "command.selectBuildConfiguration.title": "Kostal Commands: 选择 Eclipse 构建配置",
+  "command.generateCompileCommands.title": "Kostal Commands: 生成 compile_commands.json",
+  "command.build.title": "Kostal Commands: 构建所选 Eclipse 目标",
+  "command.buildDebug.title": "Kostal Commands: 调试构建所选 Eclipse 目标"
 }

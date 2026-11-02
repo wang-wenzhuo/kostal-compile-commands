@@ -2,7 +2,7 @@
   "name": "kostal-compile-commands",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "icon": "favicon.ico",
   "l10n": "./l10n",
   "engines": {
@@ -60,6 +60,10 @@
       {
         "command": "kostal-compile-commands.build",
         "title": "%command.build.title%"
+      },
+      {
+        "command": "kostal-compile-commands.buildDebug",
+        "title": "%command.buildDebug.title%"
       }
     ]
   },

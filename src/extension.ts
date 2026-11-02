@@ -214,8 +214,22 @@ export function activate(context: vscode.ExtensionContext) {
 		console.log('[Eclipse Project Analysis]', configuration);
 		analysisOutput ??= vscode.window.createOutputChannel('Eclipse Project Analysis');
 		context.subscriptions.push(analysisOutput);
-		analysisOutput.clear();
 		analysisOutput.appendLine(JSON.stringify(configuration, null, 2));
+		analysisOutput.show(true);
+	}));
+
+	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.buildDebug', async () => {
+		const config = await loadProjectConfig();
+		if (!config || !selectedConfiguration || !selectedTarget) {
+			void vscode.window.showErrorMessage(vscode.l10n.t('Select a build target and configuration first.'));
+			return;
+		}
+		const target = selectedTarget;
+		const { cwd, env, command } = new BuildExecutor(config, selectedConfiguration).getTerminalOptions(target);
+		console.log('[Build Debug]', { cwd, env, command });
+		analysisOutput ??= vscode.window.createOutputChannel('Eclipse Project Analysis');
+		context.subscriptions.push(analysisOutput);
+		analysisOutput.appendLine(JSON.stringify({ cwd, env, command }, null, 2));
 		analysisOutput.show(true);
 	}));
 }
@@ -283,6 +297,13 @@ async function configureClangdCompileCommands(projectDirectory: string): Promise
 			? vscode.ConfigurationTarget.WorkspaceFolder
 			: vscode.ConfigurationTarget.Workspace,
 	);
+	const clangdExtension = vscode.extensions.getExtension('llvm-vs-code-extensions.vscode-clangd');
+	if (clangdExtension) {
+		if (await clangdExtension.activate())
+		{
+			vscode.commands.executeCommand('clangd.restart');
+		}
+	}
 }
 
 async function loadProjectConfig(refresh = false): Promise<EclipseProjectConfig | undefined> {
