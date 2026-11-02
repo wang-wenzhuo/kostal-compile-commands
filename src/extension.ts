@@ -110,7 +110,8 @@ export function activate(context: vscode.ExtensionContext) {
 				if (token.isCancellationRequested) {
 					cancellation.abort();
 				}
-				return new CompileCommandsExecutor(config, buildConfiguration).generate(
+				const makePath = vscode.workspace.getConfiguration('kostal-compile-commands').get<string>('makePath', 'D:\\devtools\\Kostal-Eclipse-SWENG\\msys64\\usr\\bin');
+				return new CompileCommandsExecutor(config, buildConfiguration, makePath).generate(
 					buildConfiguration,
 					(stage) => progress.report({ message: vscode.l10n.t('{0} ({1} / all_rebuild)', stage, buildConfiguration.name) }),
 					cancellation.signal,

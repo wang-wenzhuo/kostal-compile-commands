@@ -8,6 +8,7 @@ export interface ScriptExecutionOptions {
 	args?: string[];
 	cwd?: string;
 	environment?: NodeJS.ProcessEnv;
+	pathPrefix?: string;
 	shell?: boolean;
 	outputFile?: string;
 	cancellation?: AbortSignal;
@@ -48,9 +49,14 @@ export abstract class Executor {
 		const outputFileDescriptor = options.outputFile
 			? openOutputFile(options.outputFile, cwd)
 			: undefined;
+		const environment = this.createEnvironment(options.environment);
+		if (options.pathPrefix) {
+			const pathKey = Object.keys(environment).find((key) => key.toLowerCase() === 'path') ?? 'PATH';
+			environment[pathKey] = [options.pathPrefix, environment[pathKey]].filter(Boolean).join(path.delimiter);
+		}
 		const child = spawn(resolvedScriptPath, options.args ?? [], {
 			cwd,
-			env: this.createEnvironment(options.environment),
+			env: environment,
 			stdio: ['ignore', 'pipe', 'pipe'],
 			shell: useShell,
 			windowsHide: true,

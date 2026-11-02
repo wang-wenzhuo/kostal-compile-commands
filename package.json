@@ -32,6 +32,11 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "kostal-compile-commands.makePath": {
+          "type": "string",
+          "default": "D:\\devtools\\Kostal-Eclipse-SWENG\\msys64\\usr\\bin",
+          "description": "%configuration.makePath.description%"
         }
       }
     },

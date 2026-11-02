@@ -3,6 +3,7 @@
   "extension.description": "Generate compile_commands.json from Eclipse CDT projects for clangd.",
   "configuration.title": "Kostal Compile Commands",
   "configuration.environment.description": "Environment variables to add or override in analyzed Eclipse build configurations.",
+  "configuration.makePath.description": "Directory prepended to PATH when running make to generate compile_commands.json.",
   "command.analyze.title": "Analyze Eclipse Project Configuration",
   "command.selectBuildTarget.title": "Select Eclipse Build Target",
   "command.selectBuildConfiguration.title": "Select Eclipse Build Configuration",

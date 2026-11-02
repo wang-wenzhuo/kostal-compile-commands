@@ -13,6 +13,7 @@ export class CompileCommandsExecutor extends Executor {
 	constructor(
 		private readonly project: EclipseProjectConfig,
 		configuration: EclipseBuildConfiguration,
+		private readonly makePath: string,
 	) {
 		super(project.rootDirectory, configuration);
 	}
@@ -31,6 +32,7 @@ export class CompileCommandsExecutor extends Executor {
 		await this.executeScript('make.exe', {
 			args: makeArguments,
 			cwd: buildPath,
+			pathPrefix: this.makePath,
 			environment: {
 				MAKE_BUILDMODE: configuration.environment.MAKE_BUILDMODE?.value?.split(/[;:]/)[0] || 'release',
 				MAKE_DOCKER: 'OFF',
