@@ -1,34 +1,71 @@
+import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
 	generateCompileCommands,
 	getDefaultCompileCommandsPaths,
 } from './compileCommands';
+import {
+	discoverStubHeaderNames,
+	filterEntriesForClangd,
+	buildClangdConfig,
+	upsertClangdConfig,
+	writeStubHeaders,
+} from './clangdCompatibility';
 import { Executor } from './executor';
 import type { EclipseBuildConfiguration, EclipseProjectConfig } from './eclipseAnalyzer';
 
 const COMPILE_COMMANDS_TARGET = 'all_rebuild';
 const COMPILE_COMMANDS_VERBOSE = true;
 
+export const STAGE_GENERATING = 'Generating compile commands';
+export const STAGE_PARSING = 'Parsing compile commands';
+export const STAGE_CLANGD_COMPATIBILITY = 'Clangd compatibility processing';
+export const STAGE_COMPLETE = 'Complete';
+
+export type CompileCommandsStage =
+	| typeof STAGE_GENERATING
+	| typeof STAGE_PARSING
+	| typeof STAGE_CLANGD_COMPATIBILITY
+	| typeof STAGE_COMPLETE;
+
+export interface CompileCommandsCompatibilityOptions {
+	clangdVariant: {
+		enable: boolean;
+		exclude: string[];
+		outputSubdir: string;
+	};
+	stubs: {
+		enable: boolean;
+		dir: string;
+		headerPatterns: string[];
+	};
+	formatInfo: (key: 'excluded' | 'stubsCreated' | 'noHeaders' | 'userConfig', count?: number) => string;
+}
+
 export class CompileCommandsExecutor extends Executor {
 	constructor(
 		private readonly project: EclipseProjectConfig,
 		configuration: EclipseBuildConfiguration,
 		private readonly makePath: string,
+		private readonly compatibilityOptions: CompileCommandsCompatibilityOptions,
 	) {
 		super(project.rootDirectory, configuration);
 	}
 
 	async generate(
 		configuration = this.configuration,
-		onStage?: (stage: '指令生成' | '指令解析中' | '完成') => void,
+		onStage?: (stage: CompileCommandsStage) => void,
 		cancellation?: AbortSignal,
+		onInfo?: (message: string) => void,
+		onWarning?: (message: string) => void,
+		onCompileCommandsPath?: (path: string) => void,
 	): Promise<number> {
 		const buildPath = resolveBuildPath(this.project.rootDirectory, configuration.build.buildPath);
 		const targetName = COMPILE_COMMANDS_TARGET;
 		const makeArguments = createMakeArguments(targetName, configuration.environment.MAKE_BUILDMODE?.value);
 		const paths = getDefaultCompileCommandsPaths(buildPath, this.project.rootDirectory);
 
-		onStage?.('指令生成');
+		onStage?.(STAGE_GENERATING);
 		await this.executeScript('make.exe', {
 			args: makeArguments,
 			cwd: buildPath,
@@ -51,14 +88,61 @@ export class CompileCommandsExecutor extends Executor {
 			},
 		});
 
-		onStage?.('指令解析中');
+		onStage?.(STAGE_PARSING);
 		const entries = await generateCompileCommands(paths.input, paths.output, paths.projectDirectory, cancellation);
-		onStage?.('完成');
-		return entries.length;
+		const { clangdVariant, stubs } = this.compatibilityOptions;
+		if (clangdVariant.enable || stubs.enable) {
+			onStage?.(STAGE_CLANGD_COMPATIBILITY);
+		}
+		const clangdEntries = clangdVariant.enable
+			? filterEntriesForClangd(entries, clangdVariant.exclude)
+			: { kept: entries, excluded: [] };
+
+		if (clangdVariant.enable) {
+			const variantDirectory = path.join(path.dirname(paths.output), clangdVariant.outputSubdir);
+			await fs.mkdir(variantDirectory, { recursive: true });
+			const variantPath = path.join(variantDirectory, path.basename(paths.output));
+			await fs.writeFile(
+				variantPath,
+				JSON.stringify(clangdEntries.kept, null, 2),
+				'utf8',
+			);
+			onCompileCommandsPath?.(variantPath);
+			if (clangdEntries.excluded.length > 0) {
+				onInfo?.(this.formatInfo('excluded', clangdEntries.excluded.length));
+			}
+		} else {
+			onCompileCommandsPath?.(paths.output);
+		}
+
+		if (stubs.enable) {
+			const headerNames = await discoverStubHeaderNames(clangdEntries.kept, stubs.headerPatterns);
+			if (headerNames.length === 0) {
+				onInfo?.(this.formatInfo('noHeaders'));
+			} else {
+				const stubDirectory = path.resolve(this.project.rootDirectory, stubs.dir);
+				await writeStubHeaders(headerNames, stubDirectory);
+				onInfo?.(this.formatInfo('stubsCreated', headerNames.length));
+				const configResult = await upsertClangdConfig(
+					this.project.rootDirectory,
+					buildClangdConfig(path.relative(this.project.rootDirectory, stubDirectory)),
+				);
+				if (configResult === 'skipped-user-file') {
+					onWarning?.(this.formatInfo('userConfig'));
+				}
+			}
+		}
+
+		onStage?.(STAGE_COMPLETE);
+		return clangdVariant.enable ? clangdEntries.kept.length : entries.length;
+	}
+
+	private formatInfo(key: 'excluded' | 'stubsCreated' | 'noHeaders' | 'userConfig', count?: number): string {
+		return this.compatibilityOptions.formatInfo(key, count);
 	}
 }
 
-function resolveBuildPath(projectDirectory: string, buildPath?: string): string {
+export function resolveBuildPath(projectDirectory: string, buildPath?: string): string {
 	if (!buildPath) {
 		throw new Error('Selected Eclipse configuration does not define a buildPath');
 	}

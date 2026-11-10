@@ -1,0 +1,11 @@
+{
+  "Generating compile commands": "Generating commands",
+  "Parsing compile commands": "Parsing commands",
+  "Clangd compatibility processing": "Clangd compatibility processing",
+  "Complete": "Complete",
+  "Generated compile_commands.json with {0} entries.{1}": "Generated compile_commands.json with {0} entries.{1}",
+  "Excluded {0} entries for clangd.": "Excluded {0} entries for clangd.",
+  "Prepared {0} clangd stub headers.": "Prepared {0} clangd stub headers.",
+  "No matching headers were found for clangd stubs.": "No matching headers were found for clangd stubs.",
+  "A user-owned .clangd file was preserved; add the stub directory with -iquote manually.": "A user-owned .clangd file was preserved; add the stub directory with -iquote manually."
+}

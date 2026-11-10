@@ -4,6 +4,13 @@ All notable changes to the "kostal-compile-commands" extension will be documente
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [1.1.0] - 2026-11-10
+
+- Add an optional clangd compilation database variant with configurable translation-unit exclusions.
+- Add optional generated stub headers and managed `.clangd` configuration for `-iquote` interception.
+- Localize compatibility progress and user messages in English and Simplified Chinese.
+- Preserve the original compilation database for real TASKING builds.
+
 ## [1.0.0] - 2026-10-29
 
 - Implement the Build button using the selected Eclipse configuration's command, build path, and environment.

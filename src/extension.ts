@@ -7,7 +7,13 @@ import {
 	type EclipseBuildTarget,
 	type EclipseProjectConfig,
 } from './eclipseAnalyzer';
-import { CompileCommandsExecutor } from './compileCommandsExecutor';
+import {
+	CompileCommandsExecutor,
+	STAGE_CLANGD_COMPATIBILITY,
+	STAGE_COMPLETE,
+	STAGE_GENERATING,
+	STAGE_PARSING,
+} from './compileCommandsExecutor';
 import { BuildExecutor } from './buildExecutor';
 
 let projectConfig: EclipseProjectConfig | undefined;
@@ -101,24 +107,70 @@ export function activate(context: vscode.ExtensionContext) {
 
 		try {
 			const cancellation = new AbortController();
-			const count = await vscode.window.withProgress({
+			const result = await vscode.window.withProgress({
 				location: vscode.ProgressLocation.Notification,
 				title: vscode.l10n.t('Generating compile_commands.json'),
 				cancellable: true,
 			}, async (progress, token) => {
 				const cancellationListener = token.onCancellationRequested(() => cancellation.abort());
+				const infoMessages: string[] = [];
+				const warningMessages: string[] = [];
+				let compileCommandsPath = '';
 				if (token.isCancellationRequested) {
 					cancellation.abort();
 				}
-				const makePath = vscode.workspace.getConfiguration('kostal-compile-commands').get<string>('makePath', 'D:\\devtools\\Kostal-Eclipse-SWENG\\msys64\\usr\\bin');
-				return new CompileCommandsExecutor(config, buildConfiguration, makePath).generate(
-					buildConfiguration,
-					(stage) => progress.report({ message: vscode.l10n.t('{0} ({1} / all_rebuild)', stage, buildConfiguration.name) }),
-					cancellation.signal,
-				).finally(() => cancellationListener.dispose());
+				const settings = vscode.workspace.getConfiguration('kostal-compile-commands', vscode.Uri.file(config.rootDirectory));
+				const clangdVariant = {
+					enable: settings.get<boolean>('clangdVariant.enable', false),
+					exclude: settings.get<string[]>('clangdVariant.exclude', []),
+					outputSubdir: settings.get<string>('clangdVariant.outputSubdir', 'clangd'),
+				};
+				const stubs = {
+					enable: settings.get<boolean>('stubs.enable', false),
+					dir: settings.get<string>('stubs.dir', '.clangd-stubs'),
+					headerPatterns: settings.get<string[]>('stubs.headerPatterns', []),
+				};
+				const makePath = settings.get<string>('makePath', 'D:\\devtools\\Kostal-Eclipse-SWENG\\msys64\\usr\\bin');
+				try {
+					const count = await new CompileCommandsExecutor(config, buildConfiguration, makePath, {
+						clangdVariant,
+						stubs,
+						formatInfo: (key, count) => {
+							switch (key) {
+							case 'excluded':
+								return vscode.l10n.t('Excluded {0} entries for clangd.', count ?? 0);
+							case 'stubsCreated':
+								return vscode.l10n.t('Prepared {0} clangd stub headers.', count ?? 0);
+							case 'noHeaders':
+								return vscode.l10n.t('No matching headers were found for clangd stubs.');
+							case 'userConfig':
+								return vscode.l10n.t('A user-owned .clangd file was preserved; add the stub directory with -iquote manually.');
+							}
+						},
+					}).generate(
+						buildConfiguration,
+						(stage) => progress.report({
+							message: vscode.l10n.t('{0} ({1} / all_rebuild)', localizeCompileCommandsStage(stage), buildConfiguration.name),
+						}),
+						cancellation.signal,
+						(message) => infoMessages.push(message),
+						(message) => warningMessages.push(message),
+						(filePath) => { compileCommandsPath = filePath; },
+					);
+					return { count, compileCommandsPath, infoMessages, warningMessages };
+				} finally {
+					cancellationListener.dispose();
+				}
 			});
-			await configureClangdCompileCommands(config.rootDirectory);
-			void vscode.window.showInformationMessage(vscode.l10n.t('Generated compile_commands.json with {0} entries.', count));
+			await configureClangdCompileCommands(config.rootDirectory, path.dirname(result.compileCommandsPath));
+			for (const message of result.warningMessages) {
+				void vscode.window.showWarningMessage(message);
+			}
+			const details = result.infoMessages.length > 0 ? ` ${result.infoMessages.join(' ')}` : '';
+			void vscode.window.showInformationMessage(
+				vscode.l10n.t('Generated compile_commands.json with {0} entries.{1}', result.count, details),
+			);
+			await clangdRestartIfActive();
 		} catch (error) {
 			if (error instanceof Error && /cancelled/i.test(error.message)) {
 				void vscode.window.showInformationMessage(vscode.l10n.t('compile_commands generation cancelled.'));
@@ -275,7 +327,22 @@ function publishBuildDiagnostic(
 	buildDiagnostics?.set(uri, diagnostics);
 }
 
-async function configureClangdCompileCommands(projectDirectory: string): Promise<void> {
+function localizeCompileCommandsStage(stage: string): string {
+	switch (stage) {
+	case STAGE_GENERATING:
+		return vscode.l10n.t('Generating compile commands');
+	case STAGE_PARSING:
+		return vscode.l10n.t('Parsing compile commands');
+	case STAGE_CLANGD_COMPATIBILITY:
+		return vscode.l10n.t('Clangd compatibility processing');
+	case STAGE_COMPLETE:
+		return vscode.l10n.t('Complete');
+	default:
+		return stage;
+	}
+}
+
+export async function configureClangdCompileCommands(projectDirectory: string, compileCommandsDirectory: string): Promise<void> {
 	const workspaceFolder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(projectDirectory));
 	if (!workspaceFolder) {
 		throw new Error(`Project directory is not inside an open VS Code workspace: ${projectDirectory}`);
@@ -283,9 +350,8 @@ async function configureClangdCompileCommands(projectDirectory: string): Promise
 
 	const settings = vscode.workspace.getConfiguration('clangd', workspaceFolder.uri);
 	const existingArguments = settings.get<string[]>('arguments', []);
-	const makeDirectory = path.join(projectDirectory, 'BuildTools', 'Common', 'Make');
-	const relativeMakeDirectory = path.relative(workspaceFolder.uri.fsPath, makeDirectory).replace(/\\/g, '/');
-	const compileCommandsArgument = `--compile-commands-dir=./${relativeMakeDirectory}/`;
+	const relativeCompileCommandsDirectory = path.relative(workspaceFolder.uri.fsPath, compileCommandsDirectory).replace(/\\/g, '/');
+	const compileCommandsArgument = `--compile-commands-dir=./${relativeCompileCommandsDirectory}/`;
 	const preservedArguments = existingArguments.filter((argument) =>
 		!argument.startsWith('--compile-commands-dir=')
 	);
@@ -297,6 +363,10 @@ async function configureClangdCompileCommands(projectDirectory: string): Promise
 			? vscode.ConfigurationTarget.WorkspaceFolder
 			: vscode.ConfigurationTarget.Workspace,
 	);
+	await clangdRestartIfActive();
+}
+
+async function clangdRestartIfActive(): Promise<void> {
 	const clangdExtension = vscode.extensions.getExtension('llvm-vs-code-extensions.vscode-clangd');
 	if (clangdExtension) {
 		if (await clangdExtension.activate())
