@@ -4,6 +4,7 @@ import {
 	generateCompileCommands,
 	getDefaultCompileCommandsPaths,
 } from './compileCommands';
+import type { CompilerType } from './compileCommands';
 import {
 	discoverStubHeaderNames,
 	filterEntriesForClangd,
@@ -29,6 +30,7 @@ export type CompileCommandsStage =
 	| typeof STAGE_COMPLETE;
 
 export interface CompileCommandsCompatibilityOptions {
+	compiler: CompilerType;
 	clangdVariant: {
 		enable: boolean;
 		exclude: string[];
@@ -88,8 +90,40 @@ export class CompileCommandsExecutor extends Executor {
 			},
 		});
 
+		return this.parseExisting(configuration, onStage, cancellation, onInfo, onWarning, onCompileCommandsPath);
+	}
+
+	async parseExisting(
+		configuration = this.configuration,
+		onStage?: (stage: CompileCommandsStage) => void,
+		cancellation?: AbortSignal,
+		onInfo?: (message: string) => void,
+		onWarning?: (message: string) => void,
+		onCompileCommandsPath?: (path: string) => void,
+	): Promise<number> {
+		const buildPath = resolveBuildPath(this.project.rootDirectory, configuration.build.buildPath);
+		const paths = getDefaultCompileCommandsPaths(buildPath, this.project.rootDirectory);
 		onStage?.(STAGE_PARSING);
-		const entries = await generateCompileCommands(paths.input, paths.output, paths.projectDirectory, cancellation);
+		const { compiler } = this.compatibilityOptions;
+		const entries = await generateCompileCommands(
+			paths.input,
+			paths.output,
+			paths.projectDirectory,
+			buildPath,
+			compiler,
+			cancellation,
+		);
+		return this.processEntries(paths.output, entries, onStage, onInfo, onWarning, onCompileCommandsPath);
+	}
+
+	private async processEntries(
+		outputPath: string,
+		entries: Awaited<ReturnType<typeof generateCompileCommands>>,
+		onStage?: (stage: CompileCommandsStage) => void,
+		onInfo?: (message: string) => void,
+		onWarning?: (message: string) => void,
+		onCompileCommandsPath?: (path: string) => void,
+	): Promise<number> {
 		const { clangdVariant, stubs } = this.compatibilityOptions;
 		if (clangdVariant.enable || stubs.enable) {
 			onStage?.(STAGE_CLANGD_COMPATIBILITY);
@@ -99,9 +133,9 @@ export class CompileCommandsExecutor extends Executor {
 			: { kept: entries, excluded: [] };
 
 		if (clangdVariant.enable) {
-			const variantDirectory = path.join(path.dirname(paths.output), clangdVariant.outputSubdir);
+			const variantDirectory = path.join(path.dirname(outputPath), clangdVariant.outputSubdir);
 			await fs.mkdir(variantDirectory, { recursive: true });
-			const variantPath = path.join(variantDirectory, path.basename(paths.output));
+			const variantPath = path.join(variantDirectory, path.basename(outputPath));
 			await fs.writeFile(
 				variantPath,
 				JSON.stringify(clangdEntries.kept, null, 2),
@@ -112,7 +146,7 @@ export class CompileCommandsExecutor extends Executor {
 				onInfo?.(this.formatInfo('excluded', clangdEntries.excluded.length));
 			}
 		} else {
-			onCompileCommandsPath?.(paths.output);
+			onCompileCommandsPath?.(outputPath);
 		}
 
 		if (stubs.enable) {

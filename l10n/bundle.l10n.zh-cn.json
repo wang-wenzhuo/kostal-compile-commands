@@ -31,5 +31,8 @@
   "compile_commands generation cancelled.": "已取消生成 compile_commands。",
   "compile_commands generation failed: {0}": "生成 compile_commands 失败：{0}",
   "Open an Eclipse project folder containing .project and .cproject in the VS Code workspace first.": "请先在 VS Code 工作区中打开同时包含 .project 和 .cproject 的 Eclipse 项目文件夹。",
-  "Eclipse project analysis failed: {0}": "分析 Eclipse 项目失败：{0}"
+  "Eclipse project analysis failed: {0}": "分析 Eclipse 项目失败：{0}",
+  "Parsing existing compile_commands.txt": "正在解析现有 compile_commands.txt",
+  "Parsed compile_commands.txt and generated compile_commands.json with {0} entries.{1}": "已解析 compile_commands.txt 并生成 compile_commands.json，包含 {0} 条记录。{1}",
+  "compile_commands parsing failed: {0}": "解析 compile_commands 失败：{0}"
 }

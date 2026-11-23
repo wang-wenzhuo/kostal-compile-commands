@@ -7,5 +7,8 @@
   "Excluded {0} entries for clangd.": "Excluded {0} entries for clangd.",
   "Prepared {0} clangd stub headers.": "Prepared {0} clangd stub headers.",
   "No matching headers were found for clangd stubs.": "No matching headers were found for clangd stubs.",
-  "A user-owned .clangd file was preserved; add the stub directory with -iquote manually.": "A user-owned .clangd file was preserved; add the stub directory with -iquote manually."
+  "A user-owned .clangd file was preserved; add the stub directory with -iquote manually.": "A user-owned .clangd file was preserved; add the stub directory with -iquote manually.",
+  "Parsing existing compile_commands.txt": "Parsing existing compile_commands.txt",
+  "Parsed compile_commands.txt and generated compile_commands.json with {0} entries.{1}": "Parsed compile_commands.txt and generated compile_commands.json with {0} entries.{1}",
+  "compile_commands parsing failed: {0}": "compile_commands parsing failed: {0}"
 }

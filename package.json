@@ -2,9 +2,10 @@
   "name": "kostal-compile-commands",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "icon": "favicon.ico",
   "l10n": "./l10n",
+  "publisher":"wang934",
   "engines": {
     "vscode": "^1.99.0"
   },
@@ -12,7 +13,6 @@
     "Other"
   ],
   "extensionDependencies": [
-    "llvm-vs-code-extensions.vscode-clangd"
   ],
   "activationEvents": [
     "workspaceContains:.project"
@@ -37,6 +37,15 @@
           "type": "string",
           "default": "D:\\devtools\\Kostal-Eclipse-SWENG\\msys64\\usr\\bin",
           "description": "%configuration.makePath.description%"
+        },
+        "kostal-compile-commands.compiler": {
+          "type": "string",
+          "enum": [
+            "gcc",
+            "cctc"
+          ],
+          "default": "gcc",
+          "description": "%configuration.compiler.description%"
         },
         "kostal-compile-commands.clangdVariant.enable": {
           "type": "boolean",
@@ -94,6 +103,10 @@
         "title": "%command.generateCompileCommands.title%"
       },
       {
+        "command": "kostal-compile-commands.parseCompileCommands",
+        "title": "%command.parseCompileCommands.title%"
+      },
+      {
         "command": "kostal-compile-commands.build",
         "title": "%command.build.title%"
       },
@@ -109,7 +122,8 @@
     "watch": "tsc -watch -p ./",
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src",
-    "test": "vscode-test"
+    "test": "vscode-test",
+    "package": "vsce package"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",

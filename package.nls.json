@@ -4,6 +4,7 @@
   "configuration.title": "Kostal Commands: Kostal Compile Commands",
   "configuration.environment.description": "Kostal Commands: Environment variables to add or override in analyzed Eclipse build configurations.",
   "configuration.makePath.description": "Kostal Commands: Directory prepended to PATH when running make to generate compile_commands.json.",
+  "configuration.compiler.description": "Compiler executable to recognize in the Make output when generating compile_commands.json.",
   "configuration.clangdVariant.enable.description": "Generate a clangd-specific compile_commands.json variant that excludes oversized translation units.",
   "configuration.clangdVariant.exclude.description": "Glob patterns for translation units to exclude from the clangd variant. Defaults to an empty list.",
   "configuration.clangdVariant.outputSubdir.description": "Output directory name for the variant, relative to the compilation database directory.",
@@ -23,6 +24,7 @@
   "command.selectBuildTarget.title": "Kostal Commands: Select Eclipse Build Target",
   "command.selectBuildConfiguration.title": "Kostal Commands: Select Eclipse Build Configuration",
   "command.generateCompileCommands.title": "Kostal Commands: Generate compile_commands.json",
+  "command.parseCompileCommands.title": "Kostal Commands: Parse existing compile_commands.txt",
   "command.build.title": "Kostal Commands: Build Selected Eclipse Target",
   "command.buildDebug.title": "Kostal Commands: Build Debug Selected Eclipse Target"
 }
