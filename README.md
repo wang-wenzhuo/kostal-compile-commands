@@ -1,15 +1,16 @@
 # KOSTAL Compile Commands
 
-**Version 1.1.0**
+**Version 1.2.0**
 
-Generate a TASKING-compatible `compile_commands.json` from an Eclipse CDT project's Make dry-run output and configure clangd to use it.
+Generate a `compile_commands.json` from an Eclipse CDT project's Make dry-run output or an existing `compile_commands.txt`, and configure clangd to use it.
 
 ## Features
 
 - Reads `.project`, `.cproject`, and the root `org.eclipse.cdt.core.prefs` file.
 - Lists Eclipse CDT build configurations and Make targets in the VS Code status bar.
 - Remembers the selected build configuration and target for each workspace.
-- Generates `compile_commands.txt` and converts TASKING `cctc.exe` invocations into `compile_commands.json`.
+- Generates `compile_commands.txt` and converts GCC or TASKING `cctc.exe` invocations into `compile_commands.json`.
+- Parses an existing `compile_commands.txt` without rerunning Make.
 - Configures clangd to read the generated database from `BuildTools/Common/Make/`.
 - Adds clangd diagnostics configuration to suppress `unused-includes` warnings.
 - Shows staged progress and allows the user to cancel command generation.
@@ -21,10 +22,10 @@ The **Build** button opens a VS Code terminal in the selected Eclipse configurat
 
 ## Requirements
 
-- Visual Studio Code 1.140 or later.
-- The [clangd extension](https://marketplace.visualstudio.com/items?itemName=llvm-vs-code-extensions.vscode-clangd). VS Code installs it as an extension dependency.
+- Visual Studio Code 1.99 or later.
+- The [clangd extension](https://marketplace.visualstudio.com/items?itemName=llvm-vs-code-extensions.vscode-clangd) for clangd language features. It is optional and is not installed as an extension dependency.
 - An Eclipse CDT project with `.project`, `.cproject`, and `org.eclipse.cdt.core.prefs` files.
-- The project's Make environment, TASKING compiler, and `make.exe` available through the configured environment.
+- The project's Make environment and either GCC or the TASKING compiler, available through the configured environment. `make.exe` is needed only when generating a new Make output log.
 
 ## Usage
 
@@ -33,13 +34,17 @@ The **Build** button opens a VS Code terminal in the selected Eclipse configurat
 3. Select **Build** to build the selected target, or select **compile_commands** to generate the database. Compilation database generation uses the `all_rebuild` target with verbose output enabled.
 4. After database generation, the extension writes workspace-level `clangd.arguments` settings to use the compilation database and suppress unused include diagnostics.
 
+Use the **Kostal Commands: Parse existing compile_commands.txt** command from the Command Palette to parse the existing `compile_commands.txt` under the selected configuration's Make build directory without rerunning Make. It writes `compile_commands.json` and applies the configured clangd compatibility options.
+
 The generated files are written under `BuildTools/Common/Make/`.
 
 ## Extension Settings
 
 `kostal-compile-commands.environment` adds or overrides environment variable values used when analyzing and executing an Eclipse configuration.
 
-`kostal-compile-commands.makePath` is prepended to `PATH` when the extension runs `make.exe` to generate `compile_commands.json`. Its default is `D:\devtools\Kostal-Eclipse-SWENG\msys64\usr\bin`.
+`kostal-compile-commands.makePath` is prepended to `PATH` when the extension runs `make.exe` to generate a new Make output log. Its default is `D:\devtools\Kostal-Eclipse-SWENG\msys64\usr\bin`.
+
+`kostal-compile-commands.compiler` selects which compiler invocations are collected from the Make output. It accepts `gcc` (default) or `cctc`.
 
 Example:
 
@@ -49,7 +54,8 @@ Example:
     "eclipse_home": "D:/devtools/Kostal-Eclipse-SWENG",
     "MSYS": "D:/devtools/Kostal-Eclipse-SWENG/msys64/usr/bin"
   },
-  "kostal-compile-commands.makePath": "D:/devtools/Kostal-Eclipse-SWENG/msys64/usr/bin"
+  "kostal-compile-commands.makePath": "D:/devtools/Kostal-Eclipse-SWENG/msys64/usr/bin",
+  "kostal-compile-commands.compiler": "gcc"
 }
 ```
 
@@ -116,4 +122,4 @@ Both mechanisms are disabled by default. Enabling one does not enable the other.
 ## Preview Limitations
 
 - Compile command generation currently uses `all_rebuild` regardless of the selected target.
-- The parser is tailored to TASKING `cctc.exe` output from the project's Make wrapper.
+- The parser recognizes either `gcc` or TASKING `cctc` output from the project's Make wrapper, based on `kostal-compile-commands.compiler`.
