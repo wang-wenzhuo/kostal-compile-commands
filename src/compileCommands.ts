@@ -55,12 +55,15 @@ export async function parseCompileCommands(
 
 			if (isResponseLine(part)) {
 				console.info(`response file line in compile commands: ${part}`);
-				const responseFilePathRaw = RESPONSE_FILE.exec(part)?.[1];
+				const responseFilePathRaw = part.match(RESPONSE_FILE)?.[0]?.replace("@","");
 				let responseFilePath: string | undefined;
 				let resolvedResponseFilePath: string | undefined;
 				let responseFileContent: string | undefined;
 				if (responseFilePathRaw) {
 					responseFilePath = normalizeCompilationPath(responseFilePathRaw);
+				}
+				else{
+					throw new Error(`Failed to parse response file path from line: ${part}`);
 				}
 				if (responseFilePath) {
 					if (!path.isAbsolute(responseFilePath)) {
