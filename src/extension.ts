@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import {execFile} from 'node:child_process';
 import {
 	EclipseAnalyzer,
 	type EclipseBuildConfiguration,
@@ -27,10 +28,58 @@ let workspaceState: vscode.Memento | undefined;
 
 const SELECTED_TARGET_KEY = 'kostal-compile-commands.selectedTarget';
 const SELECTED_CONFIGURATION_KEY = 'kostal-compile-commands.selectedConfiguration';
+const activeFirstStartupConfiguration = "activeFirstStartupConfiguration";
 
 export function activate(context: vscode.ExtensionContext) {
 	if (!getEclipseWorkspaceFolders().length) {
 		return;
+	}
+	if (!context.globalState.get(activeFirstStartupConfiguration)) {
+		execFile(
+			'powershell.exe',
+			[
+				'-NoProfile',
+				"-NonInteractive",
+				"-Command",
+				"Get-ChildItem -LiteralPath D:\\ -Recurse -File -Filter 'Kostal-Eclipse-SWENG.exe' | Select-Object -ExpandProperty FullName"
+			],{
+				windowsHide: true,
+				maxBuffer: 1024 * 1024 * 10, // 10 MB
+			},(error, stdout, stderr) => {
+				if (error){
+					console.error('Error searching for Kostal-Eclipse-SWENG.exe:', error);
+					return;
+				}
+				const exePath = stdout.trim();
+				if (!exePath) {
+					console.error('Kostal-Eclipse-SWENG.exe not found in D:\\ drive.');
+					const openSettings = vscode.l10n.t('Open Settings');
+					vscode.window.showErrorMessage(
+						vscode.l10n.t('Auto search failed, please set the environment variables manually in the settings.'),
+						openSettings
+					).then((result) => {
+						if (result === openSettings) {
+							vscode.commands.executeCommand('workbench.action.openSettings', 'kostal-compile-commands');
+						}
+					});
+					return;
+				}
+				const eclipseWorkspaceFolder = path.resolve(path.join(exePath, '..'));
+				const activeWorkspaceFolder = getactiveWorkspaceFolders();
+				if (!activeWorkspaceFolder) {
+					// console.error('No active Eclipse workspace folder found.');
+					return;
+				}
+
+				const settings = vscode.workspace.getConfiguration('kostal-compile-commands',activeWorkspaceFolder.uri);
+				const MSYS = path.resolve(path.join(eclipseWorkspaceFolder, 'msys64','usr','bin'));
+				settings.update('environment', {eclipse_home:eclipseWorkspaceFolder,MSYS}, vscode.ConfigurationTarget.Global);
+				settings.update('makePath',MSYS,vscode.ConfigurationTarget.Global);
+
+				context.globalState.update(activeFirstStartupConfiguration, true);
+			}
+		);
+		
 	}
 
 	workspaceState = context.workspaceState;
@@ -452,11 +501,7 @@ async function clangdRestartIfActive(): Promise<void> {
 	}
 }
 
-async function loadProjectConfig(refresh = false): Promise<EclipseProjectConfig | undefined> {
-	if (projectConfig && !refresh) {
-		return projectConfig;
-	}
-	try {
+function getactiveWorkspaceFolders(): vscode.WorkspaceFolder | undefined {
 		const eligibleWorkspaceFolders = getEclipseWorkspaceFolders();
 		const activeWorkspaceFolder = vscode.window.activeTextEditor
 			? vscode.workspace.getWorkspaceFolder(vscode.window.activeTextEditor.document.uri)
@@ -465,7 +510,19 @@ async function loadProjectConfig(refresh = false): Promise<EclipseProjectConfig 
 			? activeWorkspaceFolder
 			: eligibleWorkspaceFolders[0];
 		if (!workspaceFolder) {
-			void vscode.window.showErrorMessage(vscode.l10n.t('Open an Eclipse project folder containing .project and .cproject in the VS Code workspace first.'));
+			// void vscode.window.showErrorMessage(vscode.l10n.t('Open an Eclipse project folder containing .project and .cproject in the VS Code workspace first.'));
+			return undefined;
+		}
+		return workspaceFolder;
+}
+
+async function loadProjectConfig(refresh = false): Promise<EclipseProjectConfig | undefined> {
+	if (projectConfig && !refresh) {
+		return projectConfig;
+	}
+	try {
+		const workspaceFolder = getactiveWorkspaceFolders();
+		if (!workspaceFolder) {
 			return undefined;
 		}
 		const environment = vscode.workspace
