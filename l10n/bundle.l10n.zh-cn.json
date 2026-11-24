@@ -28,6 +28,7 @@
   "Prepared {0} clangd stub headers.": "已准备 {0} 个 clangd 桩头文件。",
   "No matching headers were found for clangd stubs.": "未找到匹配的 clangd 桩头文件。",
   "A user-owned .clangd file was preserved; add the stub directory with -iquote manually.": "已保留手写的 .clangd 文件；请自行使用 -iquote 添加桩目录。",
+  "Configured compile_commands.json for the C/C++ extension.": "已为 C/C++ 扩展配置 compile_commands.json。",
   "compile_commands generation cancelled.": "已取消生成 compile_commands。",
   "compile_commands generation failed: {0}": "生成 compile_commands 失败：{0}",
   "Open an Eclipse project folder containing .project and .cproject in the VS Code workspace first.": "请先在 VS Code 工作区中打开同时包含 .project 和 .cproject 的 Eclipse 项目文件夹。",

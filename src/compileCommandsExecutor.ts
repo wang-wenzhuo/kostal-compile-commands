@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import * as vscode from 'vscode';
 import {
 	generateCompileCommands,
 	getDefaultCompileCommandsPaths,
@@ -30,6 +31,8 @@ export type CompileCommandsStage =
 	| typeof STAGE_CLANGD_COMPATIBILITY
 	| typeof STAGE_COMPLETE;
 
+export type CompileCommandsInfoKey = 'excluded' | 'stubsCreated' | 'noHeaders' | 'userConfig' | 'c_cpp';
+
 export interface CompileCommandsCompatibilityOptions {
 	compiler: CompilerType;
 	clangdVariant: {
@@ -42,7 +45,18 @@ export interface CompileCommandsCompatibilityOptions {
 		dir: string;
 		headerPatterns: string[];
 	};
-	formatInfo: (key: 'excluded' | 'stubsCreated' | 'noHeaders' | 'userConfig', count?: number) => string;
+	formatInfo: (key: CompileCommandsInfoKey, count?: number) => string;
+}
+
+export function formatInfo(key: CompileCommandsInfoKey, count?: number): string {
+	const messages: Record<CompileCommandsInfoKey, () => string> = {
+		excluded: () => vscode.l10n.t('Excluded {0} entries for clangd.', count ?? 0),
+		stubsCreated: () => vscode.l10n.t('Prepared {0} clangd stub headers.', count ?? 0),
+		noHeaders: () => vscode.l10n.t('No matching headers were found for clangd stubs.'),
+		userConfig: () => vscode.l10n.t('A user-owned .clangd file was preserved; add the stub directory with -iquote manually.'),
+		c_cpp: () => vscode.l10n.t('Configured compile_commands.json for the C/C++ extension.'),
+	};
+	return messages[key]();
 }
 
 export class CompileCommandsExecutor extends Executor {
@@ -118,6 +132,7 @@ export class CompileCommandsExecutor extends Executor {
 			return this.processEntries(paths.output, entries, onStage, onInfo, onWarning, onCompileCommandsPath);
 		} else if (await c_cppInstalled()) {
 			await configureCppToolsCompileCommands(this.project.rootDirectory, paths.output);
+			onInfo?.(this.formatInfo('c_cpp'));
 			return entries.length;
 		} else {
 			return entries.length;
@@ -183,7 +198,7 @@ export class CompileCommandsExecutor extends Executor {
 		return clangdVariant.enable ? clangdEntries.kept.length : entries.length;
 	}
 
-	private formatInfo(key: 'excluded' | 'stubsCreated' | 'noHeaders' | 'userConfig', count?: number): string {
+	private formatInfo(key: CompileCommandsInfoKey, count?: number): string {
 		return this.compatibilityOptions.formatInfo(key, count);
 	}
 }

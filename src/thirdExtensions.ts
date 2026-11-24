@@ -54,7 +54,7 @@ export async function clangdInstalled(): Promise<boolean> {
         return false;
     }
     const clangdSettings = vscode.workspace.getConfiguration('clangd');
-    return clangdSettings.get<boolean>('enabled', false);
+    return clangdSettings.get<boolean>('enable', false);
 }
 
 export async function c_cppInstalled(): Promise<boolean> {

@@ -10,6 +10,7 @@ import {
 } from './eclipseAnalyzer';
 import {
 	CompileCommandsExecutor,
+	formatInfo,
 	STAGE_CLANGD_COMPATIBILITY,
 	STAGE_COMPLETE,
 	STAGE_GENERATING,
@@ -17,7 +18,6 @@ import {
 } from './compileCommandsExecutor';
 import type { CompilerType } from './compileCommands';
 import { BuildExecutor } from './buildExecutor';
-import { clangdRestartIfActive, configureClangdCompileCommands } from './thirdExtensions';
 
 let projectConfig: EclipseProjectConfig | undefined;
 let selectedTarget: EclipseBuildTarget | undefined;
@@ -411,18 +411,7 @@ async function generateCompileCommands(
 					compiler,
 					clangdVariant,
 					stubs,
-					formatInfo: (key, count) => {
-						switch (key) {
-							case 'excluded':
-								return vscode.l10n.t('Excluded {0} entries for clangd.', count ?? 0);
-							case 'stubsCreated':
-								return vscode.l10n.t('Prepared {0} clangd stub headers.', count ?? 0);
-							case 'noHeaders':
-								return vscode.l10n.t('No matching headers were found for clangd stubs.');
-							case 'userConfig':
-								return vscode.l10n.t('A user-owned .clangd file was preserved; add the stub directory with -iquote manually.');
-						}
-					},
+					formatInfo,
 				});
 				let count: number;
 				if (skipExecuteScript) {
