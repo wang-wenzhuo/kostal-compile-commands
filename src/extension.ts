@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {execFile} from 'node:child_process';
+import { execFile } from 'node:child_process';
 import {
 	EclipseAnalyzer,
 	type EclipseBuildConfiguration,
@@ -42,44 +42,42 @@ export function activate(context: vscode.ExtensionContext) {
 				"-NonInteractive",
 				"-Command",
 				"Get-ChildItem -LiteralPath D:\\ -Recurse -File -Filter 'Kostal-Eclipse-SWENG.exe' | Select-Object -ExpandProperty FullName"
-			],{
-				windowsHide: true,
-				maxBuffer: 1024 * 1024 * 10, // 10 MB
-			},(error, stdout, stderr) => {
-				if (error){
-					console.error('Error searching for Kostal-Eclipse-SWENG.exe:', error);
-					return;
-				}
-				const exePath = stdout.trim();
-				if (!exePath) {
-					console.error('Kostal-Eclipse-SWENG.exe not found in D:\\ drive.');
-					const openSettings = vscode.l10n.t('Open Settings');
-					vscode.window.showErrorMessage(
-						vscode.l10n.t('Auto search failed, please set the environment variables manually in the settings.'),
-						openSettings
-					).then((result) => {
-						if (result === openSettings) {
-							vscode.commands.executeCommand('workbench.action.openSettings', 'kostal-compile-commands');
-						}
-					});
-					return;
-				}
-				const eclipseWorkspaceFolder = path.resolve(path.join(exePath, '..'));
-				const activeWorkspaceFolder = getactiveWorkspaceFolders();
-				if (!activeWorkspaceFolder) {
-					// console.error('No active Eclipse workspace folder found.');
-					return;
-				}
-
-				const settings = vscode.workspace.getConfiguration('kostal-compile-commands',activeWorkspaceFolder.uri);
-				const MSYS = path.resolve(path.join(eclipseWorkspaceFolder, 'msys64','usr','bin'));
-				settings.update('environment', {eclipse_home:eclipseWorkspaceFolder,MSYS}, vscode.ConfigurationTarget.Global);
-				settings.update('makePath',MSYS,vscode.ConfigurationTarget.Global);
-
-				context.globalState.update(activeFirstStartupConfiguration, true);
+			], {
+			windowsHide: true,
+			maxBuffer: 1024 * 1024 * 10, // 10 MB
+		}, (error, stdout, stderr) => {
+			if (error) {
+				console.error('Error searching for Kostal-Eclipse-SWENG.exe:', error);
+				return;
 			}
-		);
-		
+			const exePath = stdout.trim();
+			if (!exePath) {
+				console.error('Kostal-Eclipse-SWENG.exe not found in D:\\ drive.');
+				const openSettings = vscode.l10n.t('Open Settings');
+				vscode.window.showErrorMessage(
+					vscode.l10n.t('Auto search failed, please set the environment variables manually in the settings.'),
+					openSettings
+				).then((result) => {
+					if (result === openSettings) {
+						vscode.commands.executeCommand('workbench.action.openSettings', 'kostal-compile-commands');
+					}
+				});
+				return;
+			}
+			const eclipseWorkspaceFolder = path.resolve(path.join(exePath, '..'));
+			const activeWorkspaceFolder = getactiveWorkspaceFolders();
+			if (!activeWorkspaceFolder) {
+				// console.error('No active Eclipse workspace folder found.');
+				return;
+			}
+
+			const settings = vscode.workspace.getConfiguration('kostal-compile-commands', activeWorkspaceFolder.uri);
+			const MSYS = path.resolve(path.join(eclipseWorkspaceFolder, 'msys64', 'usr', 'bin'));
+			settings.update('environment', { eclipse_home: eclipseWorkspaceFolder, MSYS }, vscode.ConfigurationTarget.Global);
+			settings.update('makePath', MSYS, vscode.ConfigurationTarget.Global);
+
+			context.globalState.update(activeFirstStartupConfiguration, true);
+		});
 	}
 
 	workspaceState = context.workspaceState;
@@ -189,14 +187,14 @@ export function activate(context: vscode.ExtensionContext) {
 						stubs,
 						formatInfo: (key, count) => {
 							switch (key) {
-							case 'excluded':
-								return vscode.l10n.t('Excluded {0} entries for clangd.', count ?? 0);
-							case 'stubsCreated':
-								return vscode.l10n.t('Prepared {0} clangd stub headers.', count ?? 0);
-							case 'noHeaders':
-								return vscode.l10n.t('No matching headers were found for clangd stubs.');
-							case 'userConfig':
-								return vscode.l10n.t('A user-owned .clangd file was preserved; add the stub directory with -iquote manually.');
+								case 'excluded':
+									return vscode.l10n.t('Excluded {0} entries for clangd.', count ?? 0);
+								case 'stubsCreated':
+									return vscode.l10n.t('Prepared {0} clangd stub headers.', count ?? 0);
+								case 'noHeaders':
+									return vscode.l10n.t('No matching headers were found for clangd stubs.');
+								case 'userConfig':
+									return vscode.l10n.t('A user-owned .clangd file was preserved; add the stub directory with -iquote manually.');
 							}
 						},
 					}).generate(
@@ -269,14 +267,14 @@ export function activate(context: vscode.ExtensionContext) {
 					stubs,
 					formatInfo: (key, count) => {
 						switch (key) {
-						case 'excluded':
-							return vscode.l10n.t('Excluded {0} entries for clangd.', count ?? 0);
-						case 'stubsCreated':
-							return vscode.l10n.t('Prepared {0} clangd stub headers.', count ?? 0);
-						case 'noHeaders':
-							return vscode.l10n.t('No matching headers were found for clangd stubs.');
-						case 'userConfig':
-							return vscode.l10n.t('A user-owned .clangd file was preserved; add the stub directory with -iquote manually.');
+							case 'excluded':
+								return vscode.l10n.t('Excluded {0} entries for clangd.', count ?? 0);
+							case 'stubsCreated':
+								return vscode.l10n.t('Prepared {0} clangd stub headers.', count ?? 0);
+							case 'noHeaders':
+								return vscode.l10n.t('No matching headers were found for clangd stubs.');
+							case 'userConfig':
+								return vscode.l10n.t('A user-owned .clangd file was preserved; add the stub directory with -iquote manually.');
 						}
 					},
 				}).parseExisting(
@@ -374,7 +372,7 @@ export function activate(context: vscode.ExtensionContext) {
 					integrationListener.dispose();
 					void executeBuild(shellIntegration);
 				});
-					context.subscriptions.push(integrationListener);
+				context.subscriptions.push(integrationListener);
 			}
 			terminal.show(true);
 		} catch (error) {
@@ -454,16 +452,16 @@ function publishBuildDiagnostic(
 
 function localizeCompileCommandsStage(stage: string): string {
 	switch (stage) {
-	case STAGE_GENERATING:
-		return vscode.l10n.t('Generating compile commands');
-	case STAGE_PARSING:
-		return vscode.l10n.t('Parsing compile commands');
-	case STAGE_CLANGD_COMPATIBILITY:
-		return vscode.l10n.t('Clangd compatibility processing');
-	case STAGE_COMPLETE:
-		return vscode.l10n.t('Complete');
-	default:
-		return stage;
+		case STAGE_GENERATING:
+			return vscode.l10n.t('Generating compile commands');
+		case STAGE_PARSING:
+			return vscode.l10n.t('Parsing compile commands');
+		case STAGE_CLANGD_COMPATIBILITY:
+			return vscode.l10n.t('Clangd compatibility processing');
+		case STAGE_COMPLETE:
+			return vscode.l10n.t('Complete');
+		default:
+			return stage;
 	}
 }
 
@@ -494,26 +492,25 @@ export async function configureClangdCompileCommands(projectDirectory: string, c
 async function clangdRestartIfActive(): Promise<void> {
 	const clangdExtension = vscode.extensions.getExtension('llvm-vs-code-extensions.vscode-clangd');
 	if (clangdExtension) {
-		if (await clangdExtension.activate())
-		{
+		if (await clangdExtension.activate()) {
 			vscode.commands.executeCommand('clangd.restart');
 		}
 	}
 }
 
 function getactiveWorkspaceFolders(): vscode.WorkspaceFolder | undefined {
-		const eligibleWorkspaceFolders = getEclipseWorkspaceFolders();
-		const activeWorkspaceFolder = vscode.window.activeTextEditor
-			? vscode.workspace.getWorkspaceFolder(vscode.window.activeTextEditor.document.uri)
-			: undefined;
-		const workspaceFolder = activeWorkspaceFolder && eligibleWorkspaceFolders.includes(activeWorkspaceFolder)
-			? activeWorkspaceFolder
-			: eligibleWorkspaceFolders[0];
-		if (!workspaceFolder) {
-			// void vscode.window.showErrorMessage(vscode.l10n.t('Open an Eclipse project folder containing .project and .cproject in the VS Code workspace first.'));
-			return undefined;
-		}
-		return workspaceFolder;
+	const eligibleWorkspaceFolders = getEclipseWorkspaceFolders();
+	const activeWorkspaceFolder = vscode.window.activeTextEditor
+		? vscode.workspace.getWorkspaceFolder(vscode.window.activeTextEditor.document.uri)
+		: undefined;
+	const workspaceFolder = activeWorkspaceFolder && eligibleWorkspaceFolders.includes(activeWorkspaceFolder)
+		? activeWorkspaceFolder
+		: eligibleWorkspaceFolders[0];
+	if (!workspaceFolder) {
+		// void vscode.window.showErrorMessage(vscode.l10n.t('Open an Eclipse project folder containing .project and .cproject in the VS Code workspace first.'));
+		return undefined;
+	}
+	return workspaceFolder;
 }
 
 async function loadProjectConfig(refresh = false): Promise<EclipseProjectConfig | undefined> {
@@ -552,4 +549,4 @@ function getEclipseWorkspaceFolders(): readonly vscode.WorkspaceFolder[] {
 	);
 }
 
-export function deactivate() {}
+export function deactivate() { }
