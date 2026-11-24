@@ -14,6 +14,7 @@ import {
 } from './clangdCompatibility';
 import { Executor } from './executor';
 import type { EclipseBuildConfiguration, EclipseProjectConfig } from './eclipseAnalyzer';
+import { clangdInstalled, c_cppInstalled, configureClangdCompileCommands, configureCppToolsCompileCommands } from './thirdExtensions';
 
 const COMPILE_COMMANDS_TARGET = 'all_rebuild';
 const COMPILE_COMMANDS_VERBOSE = true;
@@ -113,7 +114,14 @@ export class CompileCommandsExecutor extends Executor {
 			compiler,
 			cancellation,
 		);
-		return this.processEntries(paths.output, entries, onStage, onInfo, onWarning, onCompileCommandsPath);
+		if (await clangdInstalled()) {
+			return this.processEntries(paths.output, entries, onStage, onInfo, onWarning, onCompileCommandsPath);
+		} else if (await c_cppInstalled()) {
+			await configureCppToolsCompileCommands(this.project.rootDirectory, paths.output);
+			return entries.length;
+		} else {
+			return entries.length;
+		}
 	}
 
 	private async processEntries(
@@ -132,6 +140,7 @@ export class CompileCommandsExecutor extends Executor {
 			? filterEntriesForClangd(entries, clangdVariant.exclude)
 			: { kept: entries, excluded: [] };
 
+		let _variantPath: string | undefined;
 		if (clangdVariant.enable) {
 			const variantDirectory = path.join(path.dirname(outputPath), clangdVariant.outputSubdir);
 			await fs.mkdir(variantDirectory, { recursive: true });
@@ -141,11 +150,13 @@ export class CompileCommandsExecutor extends Executor {
 				JSON.stringify(clangdEntries.kept, null, 2),
 				'utf8',
 			);
+			_variantPath = variantPath;
 			onCompileCommandsPath?.(variantPath);
 			if (clangdEntries.excluded.length > 0) {
 				onInfo?.(this.formatInfo('excluded', clangdEntries.excluded.length));
 			}
 		} else {
+			_variantPath = outputPath;
 			onCompileCommandsPath?.(outputPath);
 		}
 
@@ -168,6 +179,7 @@ export class CompileCommandsExecutor extends Executor {
 		}
 
 		onStage?.(STAGE_COMPLETE);
+		await configureClangdCompileCommands(this.project.rootDirectory, _variantPath);
 		return clangdVariant.enable ? clangdEntries.kept.length : entries.length;
 	}
 

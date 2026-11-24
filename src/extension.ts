@@ -17,6 +17,7 @@ import {
 } from './compileCommandsExecutor';
 import type { CompilerType } from './compileCommands';
 import { BuildExecutor } from './buildExecutor';
+import { clangdRestartIfActive, configureClangdCompileCommands } from './thirdExtensions';
 
 let projectConfig: EclipseProjectConfig | undefined;
 let selectedTarget: EclipseBuildTarget | undefined;
@@ -143,165 +144,14 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 	}));
 
-	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.generateCompileCommands', async (
-		configurationArgument?: EclipseBuildConfiguration,
-	) => {
-		const config = await loadProjectConfig();
-		const buildConfiguration = configurationArgument ?? selectedConfiguration;
-		if (!config || !buildConfiguration) {
-			void vscode.window.showErrorMessage(vscode.l10n.t('Select an Eclipse build configuration first.'));
-			return;
-		}
-
-		try {
-			const cancellation = new AbortController();
-			const result = await vscode.window.withProgress({
-				location: vscode.ProgressLocation.Notification,
-				title: vscode.l10n.t('Generating compile_commands.json'),
-				cancellable: true,
-			}, async (progress, token) => {
-				const cancellationListener = token.onCancellationRequested(() => cancellation.abort());
-				const infoMessages: string[] = [];
-				const warningMessages: string[] = [];
-				let compileCommandsPath = '';
-				if (token.isCancellationRequested) {
-					cancellation.abort();
-				}
-				const settings = vscode.workspace.getConfiguration('kostal-compile-commands', vscode.Uri.file(config.rootDirectory));
-				const clangdVariant = {
-					enable: settings.get<boolean>('clangdVariant.enable', false),
-					exclude: settings.get<string[]>('clangdVariant.exclude', []),
-					outputSubdir: settings.get<string>('clangdVariant.outputSubdir', 'clangd'),
-				};
-				const stubs = {
-					enable: settings.get<boolean>('stubs.enable', false),
-					dir: settings.get<string>('stubs.dir', '.clangd-stubs'),
-					headerPatterns: settings.get<string[]>('stubs.headerPatterns', []),
-				};
-				const compiler = settings.get<CompilerType>('compiler', 'gcc');
-				const makePath = settings.get<string>('makePath', 'D:\\devtools\\Kostal-Eclipse-SWENG\\msys64\\usr\\bin');
-				try {
-					const count = await new CompileCommandsExecutor(config, buildConfiguration, makePath, {
-						compiler,
-						clangdVariant,
-						stubs,
-						formatInfo: (key, count) => {
-							switch (key) {
-								case 'excluded':
-									return vscode.l10n.t('Excluded {0} entries for clangd.', count ?? 0);
-								case 'stubsCreated':
-									return vscode.l10n.t('Prepared {0} clangd stub headers.', count ?? 0);
-								case 'noHeaders':
-									return vscode.l10n.t('No matching headers were found for clangd stubs.');
-								case 'userConfig':
-									return vscode.l10n.t('A user-owned .clangd file was preserved; add the stub directory with -iquote manually.');
-							}
-						},
-					}).generate(
-						buildConfiguration,
-						(stage) => progress.report({
-							message: vscode.l10n.t('{0} ({1} / all_rebuild)', localizeCompileCommandsStage(stage), buildConfiguration.name),
-						}),
-						cancellation.signal,
-						(message) => infoMessages.push(message),
-						(message) => warningMessages.push(message),
-						(filePath) => { compileCommandsPath = filePath; },
-					);
-					return { count, compileCommandsPath, infoMessages, warningMessages };
-				} finally {
-					cancellationListener.dispose();
-				}
-			});
-			await configureClangdCompileCommands(config.rootDirectory, path.dirname(result.compileCommandsPath));
-			for (const message of result.warningMessages) {
-				void vscode.window.showWarningMessage(message);
-			}
-			const details = result.infoMessages.length > 0 ? ` ${result.infoMessages.join(' ')}` : '';
-			void vscode.window.showInformationMessage(
-				vscode.l10n.t('Generated compile_commands.json with {0} entries.{1}', result.count, details),
-			);
-			await clangdRestartIfActive();
-		} catch (error) {
-			if (error instanceof Error && /cancelled/i.test(error.message)) {
-				void vscode.window.showInformationMessage(vscode.l10n.t('compile_commands generation cancelled.'));
-				return;
-			}
-			const message = error instanceof Error ? error.message : String(error);
-			void vscode.window.showErrorMessage(vscode.l10n.t('compile_commands generation failed: {0}', message));
-		}
+	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.generateCompileCommands', async () => {
+		const title = vscode.l10n.t('Generating compile_commands.json');
+		await generateCompileCommands(title);
 	}));
 
 	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.parseCompileCommands', async () => {
-		const config = await loadProjectConfig();
-		const buildConfiguration = selectedConfiguration;
-		if (!config || !buildConfiguration) {
-			void vscode.window.showErrorMessage(vscode.l10n.t('Select an Eclipse build configuration first.'));
-			return;
-		}
-
-		try {
-			const result = await vscode.window.withProgress({
-				location: vscode.ProgressLocation.Notification,
-				title: vscode.l10n.t('Parsing existing compile_commands.txt'),
-				cancellable: false,
-			}, async (progress) => {
-				const infoMessages: string[] = [];
-				const warningMessages: string[] = [];
-				let compileCommandsPath = '';
-				const settings = vscode.workspace.getConfiguration('kostal-compile-commands', vscode.Uri.file(config.rootDirectory));
-				const clangdVariant = {
-					enable: settings.get<boolean>('clangdVariant.enable', false),
-					exclude: settings.get<string[]>('clangdVariant.exclude', []),
-					outputSubdir: settings.get<string>('clangdVariant.outputSubdir', 'clangd'),
-				};
-				const stubs = {
-					enable: settings.get<boolean>('stubs.enable', false),
-					dir: settings.get<string>('stubs.dir', '.clangd-stubs'),
-					headerPatterns: settings.get<string[]>('stubs.headerPatterns', []),
-				};
-				const compiler = settings.get<CompilerType>('compiler', 'gcc');
-				const makePath = settings.get<string>('makePath', 'D:\\devtools\\Kostal-Eclipse-SWENG\\msys64\\usr\\bin');
-				const count = await new CompileCommandsExecutor(config, buildConfiguration, makePath, {
-					compiler,
-					clangdVariant,
-					stubs,
-					formatInfo: (key, count) => {
-						switch (key) {
-							case 'excluded':
-								return vscode.l10n.t('Excluded {0} entries for clangd.', count ?? 0);
-							case 'stubsCreated':
-								return vscode.l10n.t('Prepared {0} clangd stub headers.', count ?? 0);
-							case 'noHeaders':
-								return vscode.l10n.t('No matching headers were found for clangd stubs.');
-							case 'userConfig':
-								return vscode.l10n.t('A user-owned .clangd file was preserved; add the stub directory with -iquote manually.');
-						}
-					},
-				}).parseExisting(
-					buildConfiguration,
-					(stage) => progress.report({
-						message: vscode.l10n.t('{0} ({1} / all_rebuild)', localizeCompileCommandsStage(stage), buildConfiguration.name),
-					}),
-					undefined,
-					(message) => infoMessages.push(message),
-					(message) => warningMessages.push(message),
-					(filePath) => { compileCommandsPath = filePath; },
-				);
-				return { count, compileCommandsPath, infoMessages, warningMessages };
-			});
-			await configureClangdCompileCommands(config.rootDirectory, path.dirname(result.compileCommandsPath));
-			for (const message of result.warningMessages) {
-				void vscode.window.showWarningMessage(message);
-			}
-			const details = result.infoMessages.length > 0 ? ` ${result.infoMessages.join(' ')}` : '';
-			void vscode.window.showInformationMessage(
-				vscode.l10n.t('Parsed compile_commands.txt and generated compile_commands.json with {0} entries.{1}', result.count, details),
-			);
-			await clangdRestartIfActive();
-		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
-			void vscode.window.showErrorMessage(vscode.l10n.t('compile_commands parsing failed: {0}', message));
-		}
+		const title = vscode.l10n.t('Parsing existing compile_commands.txt');
+		await generateCompileCommands(title, true);
 	}));
 
 	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.build', async () => {
@@ -465,38 +315,6 @@ function localizeCompileCommandsStage(stage: string): string {
 	}
 }
 
-export async function configureClangdCompileCommands(projectDirectory: string, compileCommandsDirectory: string): Promise<void> {
-	const workspaceFolder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(projectDirectory));
-	if (!workspaceFolder) {
-		throw new Error(`Project directory is not inside an open VS Code workspace: ${projectDirectory}`);
-	}
-
-	const settings = vscode.workspace.getConfiguration('clangd', workspaceFolder.uri);
-	const existingArguments = settings.get<string[]>('arguments', []);
-	const relativeCompileCommandsDirectory = path.relative(workspaceFolder.uri.fsPath, compileCommandsDirectory).replace(/\\/g, '/');
-	const compileCommandsArgument = `--compile-commands-dir=./${relativeCompileCommandsDirectory}/`;
-	const preservedArguments = existingArguments.filter((argument) =>
-		!argument.startsWith('--compile-commands-dir=')
-	);
-
-	await settings.update(
-		'arguments',
-		[...preservedArguments, compileCommandsArgument],
-		(vscode.workspace.workspaceFolders?.length ?? 0) > 1
-			? vscode.ConfigurationTarget.WorkspaceFolder
-			: vscode.ConfigurationTarget.Workspace,
-	);
-	await clangdRestartIfActive();
-}
-
-async function clangdRestartIfActive(): Promise<void> {
-	const clangdExtension = vscode.extensions.getExtension('llvm-vs-code-extensions.vscode-clangd');
-	if (clangdExtension) {
-		if (await clangdExtension.activate()) {
-			vscode.commands.executeCommand('clangd.restart');
-		}
-	}
-}
 
 function getactiveWorkspaceFolders(): vscode.WorkspaceFolder | undefined {
 	const eligibleWorkspaceFolders = getEclipseWorkspaceFolders();
@@ -523,7 +341,7 @@ async function loadProjectConfig(refresh = false): Promise<EclipseProjectConfig 
 			return undefined;
 		}
 		const environment = vscode.workspace
-			.getConfiguration('kostal-compile-commands')
+			.getConfiguration('kostal-compile-commands', workspaceFolder.uri)
 			.get<Record<string, string>>('environment', {});
 		projectConfig = await new EclipseAnalyzer(workspaceFolder.uri.fsPath).analyze(environment);
 		const savedTarget = workspaceState?.get<string | { name: string }>(SELECTED_TARGET_KEY);
@@ -548,5 +366,110 @@ function getEclipseWorkspaceFolders(): readonly vscode.WorkspaceFolder[] {
 		fs.existsSync(path.join(uri.fsPath, '.project')) && fs.existsSync(path.join(uri.fsPath, '.cproject')),
 	);
 }
+
+async function generateCompileCommands(
+	progressTitle: string,
+	skipExecuteScript = false,
+	configurationArgument?: EclipseBuildConfiguration,
+) {
+	const config = await loadProjectConfig();
+	const buildConfiguration = configurationArgument ?? selectedConfiguration;
+	if (!config || !buildConfiguration) {
+		void vscode.window.showErrorMessage(vscode.l10n.t('Select an Eclipse build configuration first.'));
+		return;
+	}
+
+	try {
+		const cancellation = new AbortController();
+		const result = await vscode.window.withProgress({
+			location: vscode.ProgressLocation.Notification,
+			title: progressTitle ?? vscode.l10n.t('Generating compile_commands.json'),
+			cancellable: true,
+		}, async (progress, token) => {
+			const cancellationListener = token.onCancellationRequested(() => cancellation.abort());
+			const infoMessages: string[] = [];
+			const warningMessages: string[] = [];
+			let compileCommandsPath = '';
+			if (token.isCancellationRequested) {
+				cancellation.abort();
+			}
+			const settings = vscode.workspace.getConfiguration('kostal-compile-commands', vscode.Uri.file(config.rootDirectory));
+			const clangdVariant = {
+				enable: settings.get<boolean>('clangdVariant.enable', false),
+				exclude: settings.get<string[]>('clangdVariant.exclude', []),
+				outputSubdir: settings.get<string>('clangdVariant.outputSubdir', 'clangd'),
+			};
+			const stubs = {
+				enable: settings.get<boolean>('stubs.enable', false),
+				dir: settings.get<string>('stubs.dir', '.clangd-stubs'),
+				headerPatterns: settings.get<string[]>('stubs.headerPatterns', []),
+			};
+			const compiler = settings.get<CompilerType>('compiler', 'gcc');
+			const makePath = settings.get<string>('makePath', 'D:\\devtools\\Kostal-Eclipse-SWENG\\msys64\\usr\\bin');
+			try {
+				const ccExecutor = new CompileCommandsExecutor(config, buildConfiguration, makePath, {
+					compiler,
+					clangdVariant,
+					stubs,
+					formatInfo: (key, count) => {
+						switch (key) {
+							case 'excluded':
+								return vscode.l10n.t('Excluded {0} entries for clangd.', count ?? 0);
+							case 'stubsCreated':
+								return vscode.l10n.t('Prepared {0} clangd stub headers.', count ?? 0);
+							case 'noHeaders':
+								return vscode.l10n.t('No matching headers were found for clangd stubs.');
+							case 'userConfig':
+								return vscode.l10n.t('A user-owned .clangd file was preserved; add the stub directory with -iquote manually.');
+						}
+					},
+				});
+				let count: number;
+				if (skipExecuteScript) {
+					count = await ccExecutor.parseExisting(
+						buildConfiguration,
+						(stage) => progress.report({
+							message: vscode.l10n.t('{0} ({1} / all_rebuild)', localizeCompileCommandsStage(stage), buildConfiguration.name),
+						}),
+						undefined,
+						(message) => infoMessages.push(message),
+						(message) => warningMessages.push(message),
+						(filePath) => { compileCommandsPath = filePath; },
+					);
+				}
+				else {
+					count = await ccExecutor.generate(
+						buildConfiguration,
+						(stage) => progress.report({
+							message: vscode.l10n.t('{0} ({1} / all_rebuild)', localizeCompileCommandsStage(stage), buildConfiguration.name),
+						}),
+						cancellation.signal,
+						(message) => infoMessages.push(message),
+						(message) => warningMessages.push(message),
+						(filePath) => { compileCommandsPath = filePath; },
+					);
+				}
+				return { count, compileCommandsPath, infoMessages, warningMessages };
+			} finally {
+				cancellationListener.dispose();
+			}
+		});
+		for (const message of result.warningMessages) {
+			void vscode.window.showWarningMessage(message);
+		}
+		const details = result.infoMessages.length > 0 ? ` ${result.infoMessages.join(' ')}` : '';
+		void vscode.window.showInformationMessage(
+			vscode.l10n.t('Generated compile_commands.json with {0} entries.{1}', result.count, details),
+		);
+	} catch (error) {
+		if (error instanceof Error && /cancelled/i.test(error.message)) {
+			void vscode.window.showInformationMessage(vscode.l10n.t('compile_commands generation cancelled.'));
+			return;
+		}
+		const message = error instanceof Error ? error.message : String(error);
+		void vscode.window.showErrorMessage(vscode.l10n.t('compile_commands generation failed: {0}', message));
+	}
+}
+
 
 export function deactivate() { }
