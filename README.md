@@ -1,8 +1,8 @@
 # KOSTAL Compile Commands
 
-**Version 1.2.0**
+**Version 1.3.0**
 
-Generate a `compile_commands.json` from an Eclipse CDT project's Make dry-run output or an existing `compile_commands.txt`, and configure clangd to use it.
+Generate a `compile_commands.json` from an Eclipse CDT project's Make dry-run output or an existing `compile_commands.txt`, and configure clangd or the Microsoft C/C++ extension to use it.
 
 ## Features
 
@@ -11,8 +11,7 @@ Generate a `compile_commands.json` from an Eclipse CDT project's Make dry-run ou
 - Remembers the selected build configuration and target for each workspace.
 - Generates `compile_commands.txt` and converts GCC or TASKING `cctc.exe` invocations into `compile_commands.json`.
 - Parses an existing `compile_commands.txt` without rerunning Make.
-- Configures clangd to read the generated database from `BuildTools/Common/Make/`.
-- Adds clangd diagnostics configuration to suppress `unused-includes` warnings.
+- Configures clangd or the Microsoft C/C++ extension to read the generated database.
 - Shows staged progress and allows the user to cancel command generation.
 - Opens a terminal with the selected Eclipse configuration's environment and runs `make.bat <target>`.
 
@@ -23,7 +22,7 @@ The **Build** button opens a VS Code terminal in the selected Eclipse configurat
 ## Requirements
 
 - Visual Studio Code 1.99 or later.
-- The [clangd extension](https://marketplace.visualstudio.com/items?itemName=llvm-vs-code-extensions.vscode-clangd) for clangd language features. It is optional and is not installed as an extension dependency.
+- Either the [clangd extension](https://marketplace.visualstudio.com/items?itemName=llvm-vs-code-extensions.vscode-clangd) or the [Microsoft C/C++ extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools) to consume the generated database. Both are optional and are not installed as extension dependencies.
 - An Eclipse CDT project with `.project`, `.cproject`, and `org.eclipse.cdt.core.prefs` files.
 - The project's Make environment and either GCC or the TASKING compiler, available through the configured environment. `make.exe` is needed only when generating a new Make output log.
 
@@ -32,9 +31,9 @@ The **Build** button opens a VS Code terminal in the selected Eclipse configurat
 1. Open the Eclipse CDT project in VS Code.
 2. Select a build target and build configuration from the status bar.
 3. Select **Build** to build the selected target, or select **compile_commands** to generate the database. Compilation database generation uses the `all_rebuild` target with verbose output enabled.
-4. After database generation, the extension writes workspace-level `clangd.arguments` settings to use the compilation database and suppress unused include diagnostics.
+4. After database generation, the extension configures the available language extension to use the compilation database. See [Language Extension Integration](#language-extension-integration) for the selection rules.
 
-Use the **Kostal Commands: Parse existing compile_commands.txt** command from the Command Palette to parse the existing `compile_commands.txt` under the selected configuration's Make build directory without rerunning Make. It writes `compile_commands.json` and applies the configured clangd compatibility options.
+Use the **Kostal Commands: Parse existing compile_commands.txt** command from the Command Palette to parse the existing `compile_commands.txt` under the selected configuration's Make build directory without rerunning Make. It writes `compile_commands.json` and applies the configured clangd compatibility options when clangd is selected.
 
 The generated files are written under `BuildTools/Common/Make/`.
 
@@ -59,7 +58,17 @@ Example:
 }
 ```
 
-After successful generation, the extension manages these clangd arguments in workspace settings:
+## Language Extension Integration
+
+After generation or parsing, the extension selects a language extension in this order:
+
+- If the clangd extension is installed and `clangd.enabled` is `true`, clangd is used. The extension updates `clangd.arguments` with the generated database directory, preserving other arguments and replacing any previous `--compile-commands-dir` argument. An enabled clangd instance is restarted after the setting changes.
+- Otherwise, if the Microsoft C/C++ extension is installed and its IntelliSense engine is set to **Default**, the extension updates `C_Cpp.default.compileCommands` to the generated database file.
+- The C/C++ extension's **Tag Parser** engine is not compatible with the compilation database and is not configured. The extension displays a notice recommending **Default** or **Disabled**. If neither integration is available or enabled, the database is still generated but no language-extension setting is changed.
+
+When both extensions are available, enabled clangd takes precedence. To use the Microsoft C/C++ extension instead, disable clangd or set `clangd.enabled` to `false`.
+
+For clangd, the managed setting looks like this:
 
 ```json
 "clangd.arguments": [
@@ -67,7 +76,7 @@ After successful generation, the extension manages these clangd arguments in wor
 ]
 ```
 
-Existing clangd arguments unrelated to these managed options are preserved.
+For the Microsoft C/C++ extension, `C_Cpp.default.compileCommands` points directly to the generated `compile_commands.json` file. Existing clangd arguments unrelated to the managed compile-commands directory are preserved.
 
 ## Clangd Compatibility for oversized generated files
 
