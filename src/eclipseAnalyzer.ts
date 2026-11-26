@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import * as vscode from 'vscode';
 
 interface XmlNode {
 	name: string;
@@ -60,14 +61,14 @@ async analyze(environmentOverrides: Record<string, string> = {}): Promise<Eclips
 		const buildTargets = findFirst(cproject, 'buildTargets');
 		const projectDescription = findFirst(project, 'projectDescription');
 		if (!projectDescription) {
-			throw new Error('Invalid Eclipse project: missing projectDescription');
+			throw new Error(vscode.l10n.t('Invalid Eclipse project: missing projectDescription'));
 		}
 
 		const configurations = findAll(cproject, 'cconfiguration').map((cconfiguration) => {
 			const id = cconfiguration.attributes.id;
 			const config = findFirst(cconfiguration, 'configuration');
 			if (!id || !config) {
-				throw new Error('Invalid Eclipse CDT project: configuration is missing its id or definition');
+				throw new Error(vscode.l10n.t('Invalid Eclipse CDT project: configuration is missing its id or definition'));
 			}
 
 			const builder = findFirst(config, 'builder');

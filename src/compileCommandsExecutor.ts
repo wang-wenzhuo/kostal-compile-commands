@@ -209,7 +209,7 @@ export class CompileCommandsExecutor extends Executor {
 
 export function resolveBuildPath(projectDirectory: string, buildPath?: string): string {
 	if (!buildPath) {
-		throw new Error('Selected Eclipse configuration does not define a buildPath');
+		throw new Error(vscode.l10n.t('Selected Eclipse configuration does not define a build path'));
 	}
 	const resolved = buildPath.replace(/\$\{ProjDirPath\}/gi, projectDirectory);
 	return path.resolve(projectDirectory, resolved);
@@ -223,6 +223,8 @@ function createMakeArguments(targetName: string, buildModeValue?: string): strin
 		'--dry-run',
 		'--always-make',
 		'--no-builtin-rules',
+		'--keep-going',
+		'--ignore-errors',
 		`--jobs=${process.env.NUMBER_OF_PROCESSORS || '1'}`,
 		'--warn-undefined-variables',
 		`TARGETNAME=CDU_SYS_${buildMode}_APPL`,

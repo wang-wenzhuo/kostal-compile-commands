@@ -5,7 +5,7 @@ import * as path from 'path';
 export async function configureClangdCompileCommands(projectDirectory: string, compileCommandsDirectory: string): Promise<void> {
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(projectDirectory));
     if (!workspaceFolder) {
-        throw new Error(`Project directory is not inside an open VS Code workspace: ${projectDirectory}`);
+        throw new Error(vscode.l10n.t(`Project directory is not inside an open VS Code workspace: ${0}`, projectDirectory));
     }
 
     const settings = vscode.workspace.getConfiguration('clangd', workspaceFolder.uri);
@@ -29,7 +29,7 @@ export async function configureClangdCompileCommands(projectDirectory: string, c
 export async function configureCppToolsCompileCommands(projectDirectory: string, compileCommandsDirectory: string): Promise<void> {
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(projectDirectory));
     if (!workspaceFolder) {
-        throw new Error(`Project directory is not inside an open VS Code workspace: ${projectDirectory}`);
+        throw new Error(vscode.l10n.t(`Project directory is not inside an open VS Code workspace: ${0}`, projectDirectory));
     }
 
     const settings = vscode.workspace.getConfiguration('C_Cpp', workspaceFolder.uri);

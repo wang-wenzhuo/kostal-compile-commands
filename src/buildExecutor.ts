@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import * as vscode from 'vscode';
 import { Executor } from './executor';
 import type { EclipseBuildConfiguration, EclipseBuildTarget, EclipseProjectConfig } from './eclipseAnalyzer';
 
@@ -17,11 +18,11 @@ export class BuildExecutor extends Executor {
 	} {
 		const configuredCommand = this.configuration.build.command?.trim();
 		if (!configuredCommand) {
-			throw new Error('Selected Eclipse configuration does not define a build command');
+			throw new Error(vscode.l10n.t('Selected Eclipse configuration does not define a build command'));
 		}
 		const configuredBuildPath = this.configuration.build.buildPath;
 		if (!configuredBuildPath) {
-			throw new Error('Selected Eclipse configuration does not define a build path');
+			throw new Error(vscode.l10n.t('Selected Eclipse configuration does not define a build path'));
 		}
 		const buildCommand = configuredCommand.replace(/\$\{ProjDirPath\}/gi, this.project.rootDirectory);
 		const buildPath = configuredBuildPath.replace(/\$\{ProjDirPath\}/gi, this.project.rootDirectory);

@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import * as vscode from 'vscode';
 
 const SOURCE_FILE = /((?:(?:[A-Za-z]:[/\\]|\/|(?:\.\.?[/\\])+)?[^\s\r\n\'\"]*)\.c)/gi;
 const RESPONSE_FILE = /@((?:(?:[A-Za-z]:[/\\]|\/|(?:\.\.?[/\\])+)?[^\s\r\n\'\"]*)\.[^\s\r\n\'\"]*)/gi;
@@ -63,7 +64,7 @@ export async function parseCompileCommands(
 					responseFilePath = normalizeCompilationPath(responseFilePathRaw);
 				}
 				else{
-					throw new Error(`Failed to parse response file path from line: ${part}`);
+					throw new Error(vscode.l10n.t('Failed to parse response file path from line: {0}', part));
 				}
 				if (responseFilePath) {
 					if (!path.isAbsolute(responseFilePath)) {
@@ -142,7 +143,7 @@ export async function generateCompileCommands(
 	const entries = await readCompileCommands(logPath, { projectDirectory, executeMakeDirectory, compiler }, signal);
 	throwIfCancelled(signal);
 	if (entries.length === 0) {
-		throw new Error(`No ${compiler} compile commands found in ${logPath}`);
+		throw new Error(vscode.l10n.t(`No ${0} compile commands found in ${1}`,compiler,logPath));
 	}
 
 	await fs.writeFile(outputPath, `${JSON.stringify(entries, null, 2)}\n`, { encoding: 'utf8', signal });
@@ -151,7 +152,7 @@ export async function generateCompileCommands(
 
 function throwIfCancelled(signal?: AbortSignal): void {
 	if (signal?.aborted) {
-		throw new Error('Compile commands generation cancelled');
+		throw new Error(vscode.l10n.t('Compile commands generation cancelled'));
 	}
 }
 
