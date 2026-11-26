@@ -36,13 +36,14 @@ export function activate(context: vscode.ExtensionContext) {
 		return;
 	}
 	if (!context.globalState.get(activeFirstStartupConfiguration)) {
+	// if (true) {
 		execFile(
 			'powershell.exe',
 			[
 				'-NoProfile',
 				"-NonInteractive",
 				"-Command",
-				"Get-ChildItem -LiteralPath D:\\ -Recurse -File -Filter 'Kostal-Eclipse-SWENG.exe' | Select-Object -ExpandProperty FullName"
+				"Get-ChildItem -Path D:\\dev*\\*kostal*\\* -Recurse -Include *kostal*.exe | Select-Object -ExpandProperty FullName"
 			], {
 			windowsHide: true,
 			maxBuffer: 1024 * 1024 * 10, // 10 MB
@@ -65,6 +66,7 @@ export function activate(context: vscode.ExtensionContext) {
 				});
 				return;
 			}
+			vscode.window.showInformationMessage(vscode.l10n.t('Kostal-Eclipse-SWENG.exe auto found at: {0}', exePath));
 			const eclipseWorkspaceFolder = path.resolve(path.join(exePath, '..'));
 			const activeWorkspaceFolder = getactiveWorkspaceFolders();
 			if (!activeWorkspaceFolder) {

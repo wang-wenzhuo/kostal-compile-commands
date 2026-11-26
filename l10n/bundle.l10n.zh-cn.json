@@ -47,5 +47,6 @@
   "Make command failed with exit code ${0}. Please check the output file at ${1} for details.": "Make 命令以退出码 ${0} 失败。请检查输出文件 ${1} 以获取详细信息。",
   "Invalid Eclipse project: missing projectDescription": "无效的 Eclipse 项目：缺少 projectDescription",
   "Invalid Eclipse CDT project: configuration is missing its id or definition": "无效的 Eclipse CDT 项目：配置缺少其 id 或定义",
-  "Project directory is not inside an open VS Code workspace: ${0}": "项目目录不在打开的 VS Code 工作区中：${0}"
+  "Project directory is not inside an open VS Code workspace: ${0}": "项目目录不在打开的 VS Code 工作区中：${0}",
+  "Kostal-Eclipse-SWENG.exe auto found at: {0}": "自动发现 Kostal-Eclipse-SWENG.exe 位于：{0}"
 }
