@@ -83,7 +83,7 @@ export class CompileCommandsExecutor extends Executor {
 		const paths = getDefaultCompileCommandsPaths(buildPath, this.project.rootDirectory);
 
 		onStage?.(STAGE_GENERATING);
-		await this.executeScript('make.exe', {
+		const result = await this.executeScript('make.exe', {
 			args: makeArguments,
 			cwd: buildPath,
 			pathPrefix: this.makePath,
@@ -104,6 +104,10 @@ export class CompileCommandsExecutor extends Executor {
 				}
 			},
 		});
+
+		if (result.code !== 0) {
+			throw new Error(vscode.l10n.t(`Make command failed with exit code ${0}. Please check the output file at ${1} for details.`, result.code, paths.input));
+		}
 
 		return this.parseExisting(configuration, onStage, cancellation, onInfo, onWarning, onCompileCommandsPath);
 	}
