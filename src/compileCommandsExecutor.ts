@@ -198,7 +198,7 @@ export class CompileCommandsExecutor extends Executor {
 		}
 
 		onStage?.(STAGE_COMPLETE);
-		await configureClangdCompileCommands(this.project.rootDirectory, _variantPath);
+		await configureClangdCompileCommands(this.project.rootDirectory, path.dirname(_variantPath));
 		return clangdVariant.enable ? clangdEntries.kept.length : entries.length;
 	}
 
