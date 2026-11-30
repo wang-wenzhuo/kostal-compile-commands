@@ -2,7 +2,7 @@ import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Readable } from 'node:stream';
-import type { EclipseBuildConfiguration, EclipseEnvironmentVariable } from './eclipseAnalyzer';
+import type { EclipseBuildConfiguration, EclipseEnvironmentVariable } from '../project/eclipseAnalyzer';
 
 export interface ScriptExecutionOptions {
 	args?: string[];

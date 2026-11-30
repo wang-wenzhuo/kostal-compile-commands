@@ -4,8 +4,8 @@ import * as vscode from 'vscode';
 import {
 	generateCompileCommands,
 	getDefaultCompileCommandsPaths,
-} from './compileCommands';
-import type { CompilerType } from './compileCommands';
+} from './parser';
+import type { CompilerType } from './parser';
 import {
 	discoverStubHeaderNames,
 	filterEntriesForClangd,
@@ -13,9 +13,9 @@ import {
 	upsertClangdConfig,
 	writeStubHeaders,
 } from './clangdCompatibility';
-import { Executor } from './executor';
-import type { EclipseBuildConfiguration, EclipseProjectConfig } from './eclipseAnalyzer';
-import { clangdInstalled, c_cppInstalled, configureClangdCompileCommands, configureCppToolsCompileCommands } from './thirdExtensions';
+import { Executor } from '../build/scriptExecutor';
+import type { EclipseBuildConfiguration, EclipseProjectConfig } from '../project/eclipseAnalyzer';
+import { clangdInstalled, c_cppInstalled, configureClangdCompileCommands, configureCppToolsCompileCommands } from '../integrations/editorExtensions';
 
 const COMPILE_COMMANDS_TARGET = 'all_rebuild';
 const COMPILE_COMMANDS_VERBOSE = true;

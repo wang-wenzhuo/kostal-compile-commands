@@ -1,6 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type { CompilationDatabaseEntry } from './compileCommands.js';
+import type { CompilationDatabaseEntry } from './parser.js';
 
 const MANAGED_CLANGD_MARKER = '# managed by kostal-compile-commands (clangd compatibility) — do not remove';
 const globRegexCache = new Map<string, RegExp>();

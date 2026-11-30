@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { Executor } from './executor';
-import type { EclipseBuildConfiguration, EclipseBuildTarget, EclipseProjectConfig } from './eclipseAnalyzer';
+import { Executor } from './scriptExecutor';
+import type { EclipseBuildConfiguration, EclipseBuildTarget, EclipseProjectConfig } from '../project/eclipseAnalyzer';
 
 export class BuildExecutor extends Executor {
 	constructor(

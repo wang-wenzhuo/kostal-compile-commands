@@ -1,5 +1,5 @@
 import * as assert from 'node:assert/strict';
-import { parseCompileCommands } from '../compileCommands.js';
+import { parseCompileCommands } from '../compileCommands/parser.js';
 
 suite('Compile commands parser', () => {
 	test('recognizes a quoted GCC executable by default', () => {

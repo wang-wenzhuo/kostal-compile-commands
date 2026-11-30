@@ -9,8 +9,8 @@ import {
 	matchGlob,
 	upsertClangdConfig,
 	writeStubHeaders,
-} from '../clangdCompatibility.js';
-import type { CompilationDatabaseEntry } from '../compileCommands.js';
+} from '../compileCommands/clangdCompatibility.js';
+import type { CompilationDatabaseEntry } from '../compileCommands/parser.js';
 
 suite('Clangd Compatibility', () => {
 	let tempDirectory: string;
