@@ -26,5 +26,13 @@
   "command.generateCompileCommands.title": "Kostal Commands: 生成 compile_commands.json",
   "command.parseCompileCommands.title": "Kostal Commands: 解析现有 compile_commands.txt",
   "command.build.title": "Kostal Commands: 构建所选 Eclipse 目标",
-  "command.buildDebug.title": "Kostal Commands: 调试构建所选 Eclipse 目标"
+  "command.buildDebug.title": "Kostal Commands: 调试构建所选 Eclipse 目标",
+  "command.svn.appendChanges.title": "Kostal Commands: 将 SVN 变更追加到提交消息",
+  "configuration.svnAI.baseUrl.description": "用于 SVN AI 补全的 OpenAI 兼容 API 基础地址。",
+  "configuration.svnAI.model.description": "从配置的 OpenAI 兼容 API 提供的模型列表中选择的 SVN AI 模型标识。",
+  "configuration.svnAI.prompt.description": "SVN AI 提示词模板，支持 ${fileName}、${filePath}、${workspaceFolder}、${selectedText} 和 ${input}。",
+  "command.svnAI.setApiKey.title": "Kostal Commands: 设置 SVN AI API 密钥",
+  "command.svnAI.setModel.title": "Kostal Commands: 设置 SVN AI 模型",
+  "command.svnAI.removeApiKey.title": "Kostal Commands: 删除 SVN AI API 密钥",
+  "command.svnAI.previewPrompt.title": "Kostal Commands: 预览 SVN AI 提示词"
 }

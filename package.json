@@ -82,6 +82,21 @@
           },
           "default": [],
           "description": "%configuration.stubs.headerPatterns.description%"
+        },
+        "kostal-compile-commands.svnAI.baseUrl": {
+          "type": "string",
+          "default": "https://openwebui-communication-service.aks.az.kostal.com/api/v1/openai-compatible",
+          "description": "%configuration.svnAI.baseUrl.description%"
+        },
+        "kostal-compile-commands.svnAI.model": {
+          "type": "string",
+          "default": "",
+          "description": "%configuration.svnAI.model.description%"
+        },
+        "kostal-compile-commands.svnAI.prompt": {
+          "type": "string",
+          "default": "Review the current SVN changes for ${fileName}.\n\n${input}\n\nSelected code:\n${selectedText}",
+          "description": "%configuration.svnAI.prompt.description%"
         }
       }
     },
@@ -113,8 +128,38 @@
       {
         "command": "kostal-compile-commands.buildDebug",
         "title": "%command.buildDebug.title%"
+      },
+      {
+        "command": "kostal-compile-commands.appendSvnChangesToCommitMessage",
+        "title": "%command.svn.appendChanges.title%",
+        "icon": "$(list-unordered)"
+      },
+      {
+        "command": "kostal-compile-commands.svnAI.setApiKey",
+        "title": "%command.svnAI.setApiKey.title%"
+      },
+      {
+        "command": "kostal-compile-commands.svnAI.setModel",
+        "title": "%command.svnAI.setModel.title%"
+      },
+      {
+        "command": "kostal-compile-commands.svnAI.removeApiKey",
+        "title": "%command.svnAI.removeApiKey.title%"
+      },
+      {
+        "command": "kostal-compile-commands.svnAI.previewPrompt",
+        "title": "%command.svnAI.previewPrompt.title%"
       }
-    ]
+    ],
+    "menus": {
+      "scm/title": [
+        {
+          "command": "kostal-compile-commands.appendSvnChangesToCommitMessage",
+          "when": "scmProvider == svn",
+          "group": "navigation"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

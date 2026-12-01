@@ -26,5 +26,13 @@
   "command.generateCompileCommands.title": "Kostal Commands: Generate compile_commands.json",
   "command.parseCompileCommands.title": "Kostal Commands: Parse existing compile_commands.txt",
   "command.build.title": "Kostal Commands: Build Selected Eclipse Target",
-  "command.buildDebug.title": "Kostal Commands: Build Debug Selected Eclipse Target"
+  "command.buildDebug.title": "Kostal Commands: Build Debug Selected Eclipse Target",
+  "command.svn.appendChanges.title": "Append SVN Changes to Commit Message",
+  "configuration.svnAI.baseUrl.description": "OpenAI-compatible API base URL used for SVN AI completion.",
+  "configuration.svnAI.model.description": "Model identifier selected from the models exposed by the configured OpenAI-compatible API.",
+  "configuration.svnAI.prompt.description": "Prompt template for SVN AI completion. Supports ${fileName}, ${filePath}, ${workspaceFolder}, ${selectedText}, and ${input}.",
+  "command.svnAI.setApiKey.title": "Kostal Commands: Set SVN AI API Key",
+  "command.svnAI.setModel.title": "Kostal Commands: Set SVN AI Model",
+  "command.svnAI.removeApiKey.title": "Kostal Commands: Remove SVN AI API Key",
+  "command.svnAI.previewPrompt.title": "Kostal Commands: Preview SVN AI Prompt"
 }

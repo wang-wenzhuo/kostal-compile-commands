@@ -3,6 +3,7 @@ import { configureKostalEnvironmentOnFirstStartup } from './activation/firstRunS
 import { registerBuildCommands } from './commands/build';
 import { registerCompileCommands } from './commands/compileCommands';
 import { createStatusBarItems, registerProjectCommands } from './commands/project';
+import { registerSvnIntegration } from './integrations/svn';
 import { initializeProjectContext, loadProjectConfig, getEclipseWorkspaceFolders } from './project/context';
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -16,6 +17,7 @@ export function activate(context: vscode.ExtensionContext): void {
 	registerProjectCommands(context, statusBar.update);
 	registerCompileCommands(context);
 	registerBuildCommands(context);
+	registerSvnIntegration(context);
 	void loadProjectConfig().then(statusBar.update);
 }
 

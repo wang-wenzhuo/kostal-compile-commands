@@ -45,6 +45,16 @@ The generated files are written under `BuildTools/Common/Make/`.
 
 `kostal-compile-commands.compiler` selects which compiler invocations are collected from the Make output. It accepts `gcc` (default) or `cctc`.
 
+### SVN AI Completion Configuration
+
+`kostal-compile-commands.svnAI.baseUrl` configures the OpenAI-compatible API base URL used by SVN AI completion. It defaults to `https://openwebui-communication-service.aks.az.kostal.com/api/v1/openai-compatible`.
+
+Select a model with **Kostal Commands: Set SVN AI Model** from the Command Palette. The command fetches the available models from `<baseUrl>/models` using the configured API key, then saves the selection to user settings. You can also configure `kostal-compile-commands.svnAI.model` directly in VS Code settings.
+
+Set the API key with **Kostal Commands: Set SVN AI API Key** from the Command Palette. The key is stored in VS Code `SecretStorage`, not in workspace settings. Use **Kostal Commands: Remove SVN AI API Key** to delete it. The integration exposes the configured URL, model, and key to the SVN AI completion feature.
+
+`kostal-compile-commands.svnAI.prompt` configures the prompt template. The default template uses `${fileName}`, `${filePath}`, `${workspaceFolder}`, `${selectedText}`, and `${input}`. The first four variables are populated from the active editor; `${input}` accepts a value passed into the prompt resolver or, when omitted, opens a source picker with **Manual input** followed by a text input. **Kostal Commands: Preview SVN AI Prompt** resolves the template and opens the result as a Markdown document.
+
 Example:
 
 ```json
