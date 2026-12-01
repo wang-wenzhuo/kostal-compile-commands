@@ -30,7 +30,7 @@
   "command.svn.appendChanges.title": "Kostal Commands: 将 SVN 变更追加到提交消息",
   "configuration.svnAI.baseUrl.description": "用于 SVN AI 补全的 OpenAI 兼容 API 基础地址。",
   "configuration.svnAI.model.description": "从配置的 OpenAI 兼容 API 提供的模型列表中选择的 SVN AI 模型标识。",
-  "configuration.svnAI.prompt.description": "SVN AI 提示词模板，支持 ${fileName}、${filePath}、${workspaceFolder}、${selectedText} 和 ${input}。",
+  "configuration.svnAI.prompt.description": "SVN AI 提示词模板；${input} 用于手动或外部输入，${diff} 用于插入 svn diff --internal-diff 输出。",
   "command.svnAI.setApiKey.title": "Kostal Commands: 设置 SVN AI API 密钥",
   "command.svnAI.setModel.title": "Kostal Commands: 设置 SVN AI 模型",
   "command.svnAI.removeApiKey.title": "Kostal Commands: 删除 SVN AI API 密钥",

@@ -30,7 +30,7 @@
   "command.svn.appendChanges.title": "Append SVN Changes to Commit Message",
   "configuration.svnAI.baseUrl.description": "OpenAI-compatible API base URL used for SVN AI completion.",
   "configuration.svnAI.model.description": "Model identifier selected from the models exposed by the configured OpenAI-compatible API.",
-  "configuration.svnAI.prompt.description": "Prompt template for SVN AI completion. Supports ${fileName}, ${filePath}, ${workspaceFolder}, ${selectedText}, and ${input}.",
+  "configuration.svnAI.prompt.description": "Prompt template for SVN AI completion. Supports ${input} for manual or external input and ${diff} for svn diff --internal-diff output.",
   "command.svnAI.setApiKey.title": "Kostal Commands: Set SVN AI API Key",
   "command.svnAI.setModel.title": "Kostal Commands: Set SVN AI Model",
   "command.svnAI.removeApiKey.title": "Kostal Commands: Remove SVN AI API Key",

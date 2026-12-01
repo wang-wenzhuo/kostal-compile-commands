@@ -1,9 +1,19 @@
+import { execFile } from 'child_process';
 import * as path from 'path';
+import { promisify } from 'util';
 import * as vscode from 'vscode';
 
 const commandId = 'kostal-compile-commands.appendSvnChangesToCommitMessage';
 const svnExtensionId = 'johnstoncode.svn-scm';
 const svnAiApiKeySecret = 'kostal-compile-commands.svnAI.apiKey';
+const execFileAsync = promisify(execFile);
+
+type PromptVariableResolver = (externalInput?: string, workingDirectory?: string) => Promise<string | undefined>;
+
+const svnAiPromptVariables = new Map<string, PromptVariableResolver>([
+	['input', resolvePromptInput],
+	['diff', resolveSvnDiff],
+]);
 
 interface SvnResourceGroup {
 	resourceStates?: readonly vscode.SourceControlResourceState[];
@@ -22,7 +32,7 @@ interface SvnSourceControlManager {
 }
 
 export function registerSvnIntegration(context: vscode.ExtensionContext): void {
-	context.subscriptions.push(vscode.commands.registerCommand(commandId, appendChangesToCommitMessage));
+	context.subscriptions.push(vscode.commands.registerCommand(commandId, () => generateCommitMessage(context)));
 	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.svnAI.setApiKey', () => setSvnAiApiKey(context)));
 	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.svnAI.setModel', () => setSvnAiModel(context)));
 	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.svnAI.removeApiKey', () => removeSvnAiApiKey(context)));
@@ -36,7 +46,18 @@ export interface SvnAiConfiguration {
 	apiKey: string | undefined;
 }
 
-export async function resolveSvnAiPrompt(externalInput?: string): Promise<string | undefined> {
+export async function getSvnAiConfiguration(context: vscode.ExtensionContext): Promise<SvnAiConfiguration> {
+	const configuration = vscode.workspace.getConfiguration('kostal-compile-commands');
+	return {
+		baseUrl: configuration.get<string>('svnAI.baseUrl')
+			?? 'https://openwebui-communication-service.aks.az.kostal.com/api/v1/openai-compatible',
+		model: configuration.get<string>('svnAI.model') ?? '',
+		prompt: configuration.get<string>('svnAI.prompt') ?? '',
+		apiKey: await context.secrets.get(svnAiApiKeySecret),
+	};
+}
+
+export async function resolveSvnAiPrompt(externalInput?: string, workingDirectory?: string): Promise<string | undefined> {
 	const configuration = vscode.workspace.getConfiguration('kostal-compile-commands');
 	const template = configuration.get<string>('svnAI.prompt') ?? '';
 	if (!template.trim()) {
@@ -44,46 +65,73 @@ export async function resolveSvnAiPrompt(externalInput?: string): Promise<string
 		return undefined;
 	}
 
-	let input = externalInput;
-	if (template.includes('${input}') && input === undefined) {
-		const source = await vscode.window.showQuickPick([
-			{ label: vscode.l10n.t('Manual input'), value: 'manual' },
-		], { placeHolder: vscode.l10n.t('Select a source for the ${input} prompt variable') });
-		if (!source) {
-			return undefined;
+	const replacements = new Map<string, string>();
+	const variables = [...template.matchAll(/\$\{([^}]+)\}/g)];
+	for (const [, name] of variables) {
+		const resolver = svnAiPromptVariables.get(name);
+		if (!resolver || replacements.has(name)) {
+			continue;
 		}
 
-		input = await vscode.window.showInputBox({
-			prompt: vscode.l10n.t('Enter a value for the ${input} prompt variable'),
-			ignoreFocusOut: true,
-		});
-		if (input === undefined) {
+		const value = await resolver(externalInput, workingDirectory);
+		if (value === undefined) {
 			return undefined;
 		}
+		replacements.set(name, value);
 	}
 
-	const editor = vscode.window.activeTextEditor;
-	const document = editor?.document;
-	const workspaceFolder = document ? vscode.workspace.getWorkspaceFolder(document.uri) : undefined;
-	const variables: Record<string, string> = {
-		fileName: document ? path.basename(document.fileName) : '',
-		filePath: document ? vscode.workspace.asRelativePath(document.uri) : '',
-		workspaceFolder: workspaceFolder?.name ?? '',
-		selectedText: editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : '',
-		input: input ?? '',
-	};
+	return template.replace(/\$\{([^}]+)\}/g, (match, name: string) => replacements.get(name) ?? match);
+}
 
-	return template.replace(/\$\{(fileName|filePath|workspaceFolder|selectedText|input)\}/g, (_match, name: string) => variables[name]);
+async function resolvePromptInput(externalInput?: string): Promise<string | undefined> {
+	if (externalInput !== undefined) {
+		return externalInput;
+	}
+
+	const source = await vscode.window.showQuickPick([
+		{ label: vscode.l10n.t('Manual input'), value: 'manual' },
+	], { placeHolder: vscode.l10n.t('Select a source for the ${input} prompt variable') });
+	if (!source) {
+		return undefined;
+	}
+
+	return vscode.window.showInputBox({
+		prompt: vscode.l10n.t('Enter a value for the ${input} prompt variable'),
+		ignoreFocusOut: true,
+	});
+}
+
+async function resolveSvnDiff(_externalInput?: string, workingDirectory?: string): Promise<string> {
+	const activeDocument = vscode.window.activeTextEditor?.document;
+	const workspaceFolder = workingDirectory ? undefined : activeDocument
+		? vscode.workspace.getWorkspaceFolder(activeDocument.uri)
+		: vscode.workspace.workspaceFolders?.[0];
+	const cwd = workingDirectory ?? workspaceFolder?.uri.fsPath;
+	if (!cwd) {
+		throw new Error(vscode.l10n.t('Open an SVN workspace to resolve the ${diff} prompt variable.'));
+	}
+
+	const { stdout } = await execFileAsync('svn', ['diff', '--internal-diff'], {
+		cwd,
+		maxBuffer: 10 * 1024 * 1024,
+		encoding: 'utf8',
+	});
+	return stdout;
 }
 
 async function previewSvnAiPrompt(externalInput?: string): Promise<void> {
-	const prompt = await resolveSvnAiPrompt(externalInput);
-	if (prompt === undefined) {
-		return;
-	}
+	try {
+		const prompt = await resolveSvnAiPrompt(externalInput);
+		if (prompt === undefined) {
+			return;
+		}
 
-	const document = await vscode.workspace.openTextDocument({ language: 'markdown', content: prompt });
-	await vscode.window.showTextDocument(document, { preview: true });
+		const document = await vscode.workspace.openTextDocument({ language: 'markdown', content: prompt });
+		await vscode.window.showTextDocument(document, { preview: true });
+	} catch (error) {
+		const detail = error instanceof Error ? error.message : String(error);
+		void vscode.window.showErrorMessage(vscode.l10n.t('Unable to resolve SVN AI prompt: {0}', detail));
+	}
 }
 
 async function setSvnAiApiKey(context: vscode.ExtensionContext): Promise<void> {
@@ -171,7 +219,7 @@ async function removeSvnAiApiKey(context: vscode.ExtensionContext): Promise<void
 	void vscode.window.showInformationMessage(vscode.l10n.t('SVN AI API key removed.'));
 }
 
-async function appendChangesToCommitMessage(): Promise<void> {
+async function generateCommitMessage(context: vscode.ExtensionContext): Promise<void> {
 	const extension = vscode.extensions.getExtension(svnExtensionId);
 	if (!extension) {
 		void vscode.window.showInformationMessage(vscode.l10n.t('SVN extension is not installed.'));
@@ -204,13 +252,69 @@ async function appendChangesToCommitMessage(): Promise<void> {
 			throw new Error(vscode.l10n.t('The SVN repository does not expose a commit message input.'));
 		}
 
-		const section = `${vscode.l10n.t('Changed files:')}\n${files.map((file) => `- ${file}`).join('\n')}`;
-		const currentMessage = repository.inputBox.value.trimEnd();
-		repository.inputBox.value = currentMessage ? `${currentMessage}\n\n${section}` : section;
+		const workingDirectory = repository.workspaceRoot ?? repository.root;
+		const commitMessage = await vscode.window.withProgress({
+			location: vscode.ProgressLocation.Notification,
+			title: vscode.l10n.t('Generating SVN commit message'),
+			cancellable: false,
+		}, () => thoughtAIGenerateCommitMessage(context, undefined, workingDirectory));
+		repository.inputBox.value = commitMessage.trim();
 	} catch (error) {
 		const detail = error instanceof Error ? error.message : String(error);
-		void vscode.window.showErrorMessage(vscode.l10n.t('Unable to read changes from the SVN extension: {0}', detail));
+		void vscode.window.showErrorMessage(vscode.l10n.t('Unable to generate SVN commit message: {0}', detail));
 	}
+}
+
+async function thoughtAIGenerateCommitMessage(
+	context: vscode.ExtensionContext,
+	externalInput?: string,
+	workingDirectory?: string,
+): Promise<string> {
+	const configuration = await getSvnAiConfiguration(context);
+	if (!configuration.apiKey) {
+		throw new Error(vscode.l10n.t('No SVN AI API key is configured.'));
+	}
+	if (!configuration.model) {
+		throw new Error(vscode.l10n.t('No SVN AI model is configured.'));
+	}
+
+	const prompt = await resolveSvnAiPrompt(externalInput, workingDirectory);
+	if (prompt === undefined) {
+		throw new Error(vscode.l10n.t('SVN AI prompt input was cancelled.'));
+	}
+
+	const response = await fetch(`${configuration.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
+		method: 'POST',
+		headers: {
+			Authorization: `Bearer ${configuration.apiKey}`,
+			'Content-Type': 'application/json',
+			Accept: 'application/json',
+		},
+		body: JSON.stringify({
+			model: configuration.model,
+			messages: [{ role: 'user', content: prompt }],
+		}),
+		signal: AbortSignal.timeout(120000),
+	});
+	if (!response.ok) {
+		throw new Error(vscode.l10n.t('SVN AI service returned HTTP {0}.', response.status));
+	}
+
+	const payload: unknown = await response.json();
+	if (typeof payload !== 'object' || payload === null || !('choices' in payload) || !Array.isArray(payload.choices)) {
+		throw new Error(vscode.l10n.t('SVN AI service returned an invalid response.'));
+	}
+
+	const firstChoice: unknown = payload.choices[0];
+	if (typeof firstChoice !== 'object' || firstChoice === null || !('message' in firstChoice)) {
+		throw new Error(vscode.l10n.t('SVN AI service did not return a commit message.'));
+	}
+	const message = firstChoice.message;
+	if (typeof message !== 'object' || message === null || !('content' in message) || typeof message.content !== 'string' || !message.content.trim()) {
+		throw new Error(vscode.l10n.t('SVN AI service did not return a commit message.'));
+	}
+
+	return message.content.trim();
 }
 
 async function pickRepository(repositories: SvnRepository[]): Promise<SvnRepository | undefined> {

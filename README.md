@@ -53,7 +53,7 @@ Select a model with **Kostal Commands: Set SVN AI Model** from the Command Palet
 
 Set the API key with **Kostal Commands: Set SVN AI API Key** from the Command Palette. The key is stored in VS Code `SecretStorage`, not in workspace settings. Use **Kostal Commands: Remove SVN AI API Key** to delete it. The integration exposes the configured URL, model, and key to the SVN AI completion feature.
 
-`kostal-compile-commands.svnAI.prompt` configures the prompt template. The default template uses `${fileName}`, `${filePath}`, `${workspaceFolder}`, `${selectedText}`, and `${input}`. The first four variables are populated from the active editor; `${input}` accepts a value passed into the prompt resolver or, when omitted, opens a source picker with **Manual input** followed by a text input. **Kostal Commands: Preview SVN AI Prompt** resolves the template and opens the result as a Markdown document.
+`kostal-compile-commands.svnAI.prompt` configures the prompt template. Only two built-in variables are currently supported: `${input}` accepts externally supplied text or, when omitted, opens a source picker with **Manual input** followed by a text input; `${diff}` runs `svn diff --internal-diff` in the selected SVN repository and inserts its output. The SVN SCM title command resolves the template, calls the configured OpenAI-compatible `/chat/completions` endpoint, and fills the generated commit message into the SVN message input. **Kostal Commands: Preview SVN AI Prompt** resolves the template and opens the result as a Markdown document.
 
 Example:
 

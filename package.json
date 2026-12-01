@@ -95,7 +95,7 @@
         },
         "kostal-compile-commands.svnAI.prompt": {
           "type": "string",
-          "default": "Review the current SVN changes for ${fileName}.\n\n${input}\n\nSelected code:\n${selectedText}",
+          "default": "Review the following SVN changes and help prepare a concise commit message.\n\nAdditional instructions:\n${input}\n\nSVN diff:\n${diff}\n\nFinal commit message format:\n [<any you kown project id or issue id or leave blank>][<the diff summary tags. These are suggest:[DEV,Bugfix,INTERNAL...]>]<changes module>:<the concise commit message>",
           "description": "%configuration.svnAI.prompt.description%"
         }
       }
