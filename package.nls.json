@@ -30,9 +30,12 @@
   "command.svn.appendChanges.title": "Append SVN Changes to Commit Message",
   "configuration.svnAI.baseUrl.description": "OpenAI-compatible API base URL used for SVN AI completion.",
   "configuration.svnAI.model.description": "Model identifier selected from the models exposed by the configured OpenAI-compatible API.",
-  "configuration.svnAI.prompt.description": "Prompt template for SVN AI completion. Supports ${input} for manual or external input and ${diff} for svn diff --internal-diff output.",
+  "configuration.svnAI.prompt.description": "Prompt template for SVN AI completion. Supports ${input} for configured input sources or external input and ${diff} for svn diff --internal-diff output.",
+  "configuration.svnAI.inputSources.description": "Input source IDs shown for the ${input} prompt variable: manual and jira.",
   "command.svnAI.setApiKey.title": "Kostal Commands: Set SVN AI API Key",
   "command.svnAI.setModel.title": "Kostal Commands: Set SVN AI Model",
   "command.svnAI.removeApiKey.title": "Kostal Commands: Remove SVN AI API Key",
-  "command.svnAI.previewPrompt.title": "Kostal Commands: Preview SVN AI Prompt"
+  "command.svnAI.previewPrompt.title": "Kostal Commands: Preview SVN AI Prompt",
+  "configuration.jira.baseUrl.description": "Base URL of the Jira instance used to load recent participated issues for SVN commit messages.",
+  "configuration.jira.apiVersion.description": "Jira REST API version used by the Data Center-compatible integration, usually 2."
 }

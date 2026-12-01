@@ -2,13 +2,34 @@ import { execFile } from 'child_process';
 import * as path from 'path';
 import { promisify } from 'util';
 import * as vscode from 'vscode';
+import { pickRecentParticipatedJiraIssue } from './jira';
 
 const commandId = 'kostal-compile-commands.appendSvnChangesToCommitMessage';
 const svnExtensionId = 'johnstoncode.svn-scm';
 const svnAiApiKeySecret = 'kostal-compile-commands.svnAI.apiKey';
 const execFileAsync = promisify(execFile);
 
-type PromptVariableResolver = (externalInput?: string, workingDirectory?: string) => Promise<string | undefined>;
+type PromptVariableResolver = (
+	externalInput?: string,
+	workingDirectory?: string,
+	context?: vscode.ExtensionContext,
+) => Promise<string | undefined>;
+
+interface SvnAiInputSource {
+	label: string;
+	resolve: PromptVariableResolver;
+}
+
+const svnAiInputSources = new Map<string, SvnAiInputSource>([
+	['manual', {
+		label: 'Manual input',
+		resolve: resolveManualPromptInput,
+	}],
+	['jira', {
+		label: 'Jira issue',
+		resolve: resolveJiraPromptInput,
+	}],
+]);
 
 const svnAiPromptVariables = new Map<string, PromptVariableResolver>([
 	['input', resolvePromptInput],
@@ -36,7 +57,7 @@ export function registerSvnIntegration(context: vscode.ExtensionContext): void {
 	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.svnAI.setApiKey', () => setSvnAiApiKey(context)));
 	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.svnAI.setModel', () => setSvnAiModel(context)));
 	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.svnAI.removeApiKey', () => removeSvnAiApiKey(context)));
-	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.svnAI.previewPrompt', previewSvnAiPrompt));
+	context.subscriptions.push(vscode.commands.registerCommand('kostal-compile-commands.svnAI.previewPrompt', () => previewSvnAiPrompt(context)));
 }
 
 export interface SvnAiConfiguration {
@@ -57,7 +78,11 @@ export async function getSvnAiConfiguration(context: vscode.ExtensionContext): P
 	};
 }
 
-export async function resolveSvnAiPrompt(externalInput?: string, workingDirectory?: string): Promise<string | undefined> {
+export async function resolveSvnAiPrompt(
+	externalInput?: string,
+	workingDirectory?: string,
+	context?: vscode.ExtensionContext,
+): Promise<string | undefined> {
 	const configuration = vscode.workspace.getConfiguration('kostal-compile-commands');
 	const template = configuration.get<string>('svnAI.prompt') ?? '';
 	if (!template.trim()) {
@@ -73,7 +98,7 @@ export async function resolveSvnAiPrompt(externalInput?: string, workingDirector
 			continue;
 		}
 
-		const value = await resolver(externalInput, workingDirectory);
+		const value = await resolver(externalInput, workingDirectory, context);
 		if (value === undefined) {
 			return undefined;
 		}
@@ -83,22 +108,36 @@ export async function resolveSvnAiPrompt(externalInput?: string, workingDirector
 	return template.replace(/\$\{([^}]+)\}/g, (match, name: string) => replacements.get(name) ?? match);
 }
 
-async function resolvePromptInput(externalInput?: string): Promise<string | undefined> {
+async function resolvePromptInput(externalInput?: string, _workingDirectory?: string, context?: vscode.ExtensionContext): Promise<string | undefined> {
 	if (externalInput !== undefined) {
 		return externalInput;
 	}
 
-	const source = await vscode.window.showQuickPick([
-		{ label: vscode.l10n.t('Manual input'), value: 'manual' },
-	], { placeHolder: vscode.l10n.t('Select a source for the ${input} prompt variable') });
+	const configuration = vscode.workspace.getConfiguration('kostal-compile-commands');
+	const configuredSources = configuration.get<string[]>('svnAI.inputSources') ?? ['manual', 'jira'];
+	const availableSources = configuredSources.flatMap((id) => {
+		const source = svnAiInputSources.get(id);
+		return source ? [{ label: vscode.l10n.t(source.label), value: id }] : [];
+	});
+	const source = await vscode.window.showQuickPick(availableSources, {
+		placeHolder: vscode.l10n.t('Select a source for the ${input} prompt variable'),
+	});
 	if (!source) {
 		return undefined;
 	}
+	const resolver = svnAiInputSources.get(source.value)?.resolve;
+	return resolver?.(undefined, undefined, context);
+}
 
+async function resolveManualPromptInput(): Promise<string | undefined> {
 	return vscode.window.showInputBox({
 		prompt: vscode.l10n.t('Enter a value for the ${input} prompt variable'),
 		ignoreFocusOut: true,
 	});
+}
+
+async function resolveJiraPromptInput(): Promise<string | undefined> {
+	return pickRecentParticipatedJiraIssue();
 }
 
 async function resolveSvnDiff(_externalInput?: string, workingDirectory?: string): Promise<string> {
@@ -119,9 +158,9 @@ async function resolveSvnDiff(_externalInput?: string, workingDirectory?: string
 	return stdout;
 }
 
-async function previewSvnAiPrompt(externalInput?: string): Promise<void> {
+async function previewSvnAiPrompt(context: vscode.ExtensionContext, externalInput?: string): Promise<void> {
 	try {
-		const prompt = await resolveSvnAiPrompt(externalInput);
+		const prompt = await resolveSvnAiPrompt(externalInput, undefined, context);
 		if (prompt === undefined) {
 			return;
 		}
@@ -278,7 +317,7 @@ async function thoughtAIGenerateCommitMessage(
 		throw new Error(vscode.l10n.t('No SVN AI model is configured.'));
 	}
 
-	const prompt = await resolveSvnAiPrompt(externalInput, workingDirectory);
+	const prompt = await resolveSvnAiPrompt(externalInput, workingDirectory, context);
 	if (prompt === undefined) {
 		throw new Error(vscode.l10n.t('SVN AI prompt input was cancelled.'));
 	}

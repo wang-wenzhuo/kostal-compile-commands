@@ -95,8 +95,34 @@
         },
         "kostal-compile-commands.svnAI.prompt": {
           "type": "string",
+          "editPresentation": "multilineText",
           "default": "Review the following SVN changes and help prepare a concise commit message.\n\nAdditional instructions:\n${input}\n\nSVN diff:\n${diff}\n\nFinal commit message format:\n [<any you kown project id or issue id or leave blank>][<the diff summary tags. These are suggest:[DEV,Bugfix,INTERNAL...]>]<changes module>:<the concise commit message>",
           "description": "%configuration.svnAI.prompt.description%"
+        },
+        "kostal-compile-commands.svnAI.inputSources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "jira"
+            ]
+          },
+          "default": [
+            "manual",
+            "jira"
+          ],
+          "description": "%configuration.svnAI.inputSources.description%"
+        },
+        "kostal-compile-commands.jira.baseUrl": {
+          "type": "string",
+          "default": "https://jira.kostal.com",
+          "description": "%configuration.jira.baseUrl.description%"
+        },
+        "kostal-compile-commands.jira.apiVersion": {
+          "type": "string",
+          "default": "2",
+          "description": "%configuration.jira.apiVersion.description%"
         }
       }
     },
