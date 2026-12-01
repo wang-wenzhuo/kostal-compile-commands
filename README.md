@@ -1,6 +1,6 @@
 # KOSTAL Compile Commands
 
-**Version 1.3.0**
+**Version 1.4.0**
 
 Generate a `compile_commands.json` from an Eclipse CDT project's Make dry-run output or an existing `compile_commands.txt`, and configure clangd or the Microsoft C/C++ extension to use it.
 
@@ -14,6 +14,7 @@ Generate a `compile_commands.json` from an Eclipse CDT project's Make dry-run ou
 - Configures clangd or the Microsoft C/C++ extension to read the generated database.
 - Shows staged progress and allows the user to cancel command generation.
 - Opens a terminal with the selected Eclipse configuration's environment and runs `make.bat <target>`.
+- Adds an SVN SCM title action to generate commit messages from repository diffs through an OpenAI-compatible API, with optional Jira issue context.
 
 ## Build Status
 
@@ -36,6 +37,8 @@ The **Build** button opens a VS Code terminal in the selected Eclipse configurat
 Use the **Kostal Commands: Parse existing compile_commands.txt** command from the Command Palette to parse the existing `compile_commands.txt` under the selected configuration's Make build directory without rerunning Make. It writes `compile_commands.json` and applies the configured clangd compatibility options when clangd is selected.
 
 The generated files are written under `BuildTools/Common/Make/`.
+
+For SVN repositories, use the SCM title action to generate a commit message from `svn diff --internal-diff`; the generated message is placed in the repository's commit message field. Configure an OpenAI-compatible API and select a model to enable AI completion. Prompt input can come from manual text or a Jira issue; see [SVN AI Completion Configuration](#svn-ai-completion-configuration) for setup details.
 
 ## Extension Settings
 

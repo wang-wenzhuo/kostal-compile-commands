@@ -4,6 +4,13 @@ All notable changes to the "kostal-compile-commands" extension will be documente
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [1.4.0] - 2026-12-01
+
+- Add an SVN SCM title action to generate commit messages from repository diffs using an OpenAI-compatible API.
+- Add secure API-key storage, model selection, configurable prompt templates, and prompt preview for SVN AI completion.
+- Add Jira issue selection as an SVN AI prompt source, using issues recently commented on, assigned to, or reported by the current user.
+- Refactor extension modules by responsibility.
+
 ## [1.1.0] - 2026-11-10
 
 - Add an optional clangd compilation database variant with configurable translation-unit exclusions.
