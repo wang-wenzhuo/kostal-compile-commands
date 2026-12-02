@@ -70,10 +70,10 @@ export interface SvnAiConfiguration {
 export async function getSvnAiConfiguration(context: vscode.ExtensionContext): Promise<SvnAiConfiguration> {
 	const configuration = vscode.workspace.getConfiguration('kostal-compile-commands');
 	return {
-		baseUrl: configuration.get<string>('svnAI.baseUrl')
+		baseUrl: configuration.get<string>('ai.baseUrl')
 			?? 'https://openwebui-communication-service.aks.az.kostal.com/api/v1/openai-compatible',
-		model: configuration.get<string>('svnAI.model') ?? '',
-		prompt: configuration.get<string>('svnAI.prompt') ?? '',
+		model: configuration.get<string>('ai.model') ?? '',
+		prompt: configuration.get<string>('ai.prompt') ?? '',
 		apiKey: await context.secrets.get(svnAiApiKeySecret),
 	};
 }
@@ -84,7 +84,7 @@ export async function resolveSvnAiPrompt(
 	context?: vscode.ExtensionContext,
 ): Promise<string | undefined> {
 	const configuration = vscode.workspace.getConfiguration('kostal-compile-commands');
-	const template = configuration.get<string>('svnAI.prompt') ?? '';
+	const template = configuration.get<string>('ai.prompt') ?? '';
 	if (!template.trim()) {
 		void vscode.window.showErrorMessage(vscode.l10n.t('The SVN AI prompt template is empty.'));
 		return undefined;
@@ -114,7 +114,7 @@ async function resolvePromptInput(externalInput?: string, _workingDirectory?: st
 	}
 
 	const configuration = vscode.workspace.getConfiguration('kostal-compile-commands');
-	const configuredSources = configuration.get<string[]>('svnAI.inputSources') ?? ['manual', 'jira'];
+	const configuredSources = configuration.get<string[]>('ai.inputSources') ?? ['manual', 'jira'];
 	const availableSources = configuredSources.flatMap((id) => {
 		const source = svnAiInputSources.get(id);
 		return source ? [{ label: vscode.l10n.t(source.label), value: id }] : [];
@@ -193,7 +193,7 @@ async function setSvnAiApiKey(context: vscode.ExtensionContext): Promise<void> {
 
 async function setSvnAiModel(context: vscode.ExtensionContext): Promise<void> {
 	const configuration = vscode.workspace.getConfiguration('kostal-compile-commands');
-	const baseUrl = configuration.get<string>('svnAI.baseUrl')
+	const baseUrl = configuration.get<string>('ai.baseUrl')
 		?? 'https://openwebui-communication-service.aks.az.kostal.com/api/v1/openai-compatible';
 	const modelApiKey = await context.secrets.get(svnAiApiKeySecret);
 	if (!modelApiKey) {
@@ -218,7 +218,7 @@ async function setSvnAiModel(context: vscode.ExtensionContext): Promise<void> {
 			return;
 		}
 
-		const currentModel = configuration.get<string>('svnAI.model') ?? '';
+		const currentModel = configuration.get<string>('ai.model') ?? '';
 		const selected = await vscode.window.showQuickPick(models.map((model) => ({
 			label: model.id,
 			description: model.owner,
@@ -231,7 +231,7 @@ async function setSvnAiModel(context: vscode.ExtensionContext): Promise<void> {
 			return;
 		}
 
-		await configuration.update('svnAI.model', selected.label, vscode.ConfigurationTarget.Global);
+		await configuration.update('ai.model', selected.label, vscode.ConfigurationTarget.Global);
 		void vscode.window.showInformationMessage(vscode.l10n.t('SVN AI model saved: {0}', selected.label));
 	} catch (error) {
 		const detail = error instanceof Error ? error.message : String(error);
