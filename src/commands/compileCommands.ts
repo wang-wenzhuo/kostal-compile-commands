@@ -4,7 +4,7 @@ import type { CompilerType } from '../compileCommands/parser';
 import { getSelectedConfiguration, loadProjectConfig } from '../project/context';
 
 export function registerCompileCommands(context: vscode.ExtensionContext): void {
-	const compileCommandsStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 98);
+	const compileCommandsStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 97);
 	compileCommandsStatus.text = `$(file-code) ${vscode.l10n.t('compile_commands')}`;
 	compileCommandsStatus.command = 'kostal-compile-commands.generateCompileCommands';
 	compileCommandsStatus.tooltip = vscode.l10n.t('Generate compile_commands.json');

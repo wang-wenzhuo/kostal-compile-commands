@@ -49,10 +49,10 @@ export function registerProjectCommands(context: vscode.ExtensionContext, update
 export function createStatusBarItems(context: vscode.ExtensionContext): {
 	update: () => void;
 } {
-	const targetStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
+	const targetStatus = vscode.window.createStatusBarItem('kostal-compile-commands.target', vscode.StatusBarAlignment.Left, 100);
 	targetStatus.command = 'kostal-compile-commands.selectBuildTarget';
 	targetStatus.tooltip = vscode.l10n.t('Select Eclipse build target');
-	const configurationStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 99);
+	const configurationStatus = vscode.window.createStatusBarItem('kostal-compile-commands.configuration', vscode.StatusBarAlignment.Left, 101);
 	configurationStatus.command = 'kostal-compile-commands.selectBuildConfiguration';
 	configurationStatus.tooltip = vscode.l10n.t('Select Eclipse build configuration');
 	context.subscriptions.push(targetStatus, configurationStatus);

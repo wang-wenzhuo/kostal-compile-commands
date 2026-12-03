@@ -9,7 +9,7 @@ export function registerBuildCommands(context: vscode.ExtensionContext): void {
 	let buildOutput: vscode.OutputChannel | undefined;
 	const diagnostics = vscode.languages.createDiagnosticCollection('kostal-build');
 	context.subscriptions.push(diagnostics);
-	const buildStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 97);
+	const buildStatus = vscode.window.createStatusBarItem('kostal-compile-commands.build', vscode.StatusBarAlignment.Left, 99);
 	buildStatus.text = `$(play) ${vscode.l10n.t('Build')}`;
 	buildStatus.command = 'kostal-compile-commands.build';
 	buildStatus.tooltip = vscode.l10n.t('Build selected target');
