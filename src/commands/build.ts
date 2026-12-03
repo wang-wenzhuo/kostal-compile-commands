@@ -38,7 +38,9 @@ async function runBuild(
 
 	try {
 		const { cwd, env, command } = new BuildExecutor(config, configuration).getTerminalOptions(target);
-		const terminal = vscode.window.createTerminal({ name: vscode.l10n.t('Build: {0}', target.name), cwd, env });
+		const terminal = vscode.window.createTerminal({
+			name: vscode.l10n.t('Build: {0}', target.name), cwd, env
+		});
 		context.subscriptions.push(terminal);
 		const buildOutput = currentBuildOutput ?? vscode.window.createOutputChannel(vscode.l10n.t('Build Output'));
 		if (!currentBuildOutput) {
@@ -62,7 +64,7 @@ async function runBuild(
 		};
 		const executeBuild = async (shellIntegration: vscode.TerminalShellIntegration) => {
 			try {
-				const execution = shellIntegration.executeCommand(command);
+				const execution = shellIntegration.executeCommand("[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding ;" + command);
 				const endListener = vscode.window.onDidEndTerminalShellExecution((event) => {
 					if (event.execution === execution) {
 						buildOutput.appendLine(vscode.l10n.t('\nBuild finished with exit code: {0}', event.exitCode ?? 'unknown'));

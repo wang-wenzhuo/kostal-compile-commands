@@ -182,19 +182,19 @@
         "icon": "$(list-unordered)"
       },
       {
-        "command": "kostal-compile-commands.svnAI.setApiKey",
+        "command": "kostal-compile-commands.ai.setApiKey",
         "title": "%command.svnAI.setApiKey.title%"
       },
       {
-        "command": "kostal-compile-commands.svnAI.setModel",
+        "command": "kostal-compile-commands.ai.setModel",
         "title": "%command.svnAI.setModel.title%"
       },
       {
-        "command": "kostal-compile-commands.svnAI.removeApiKey",
+        "command": "kostal-compile-commands.ai.removeApiKey",
         "title": "%command.svnAI.removeApiKey.title%"
       },
       {
-        "command": "kostal-compile-commands.svnAI.previewPrompt",
+        "command": "kostal-compile-commands.svn.previewPrompt",
         "title": "%command.svnAI.previewPrompt.title%"
       }
     ],
