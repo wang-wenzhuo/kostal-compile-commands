@@ -1,24 +1,34 @@
 import * as vscode from 'vscode';
-import { configureKostalEnvironmentOnFirstStartup } from './activation/firstRunSetup';
-import { registerBuildCommands } from './commands/build';
-import { registerCompileCommands } from './commands/compileCommands';
-import { createStatusBarItems, registerProjectCommands } from './commands/project';
-import { registerSvnIntegration } from './integrations/svn';
-import { initializeProjectContext, loadProjectConfig, getEclipseWorkspaceFolders } from './project/context';
 
 export function activate(context: vscode.ExtensionContext): void {
-	if (!getEclipseWorkspaceFolders().length) {
-		return;
-	}
+	setTimeout(() => void initializeExtension(context), 0);
+}
 
-	configureKostalEnvironmentOnFirstStartup(context);
-	initializeProjectContext(context.workspaceState);
-	const statusBar = createStatusBarItems(context);
-	registerProjectCommands(context, statusBar.update);
-	registerCompileCommands(context);
-	registerBuildCommands(context);
-	registerSvnIntegration(context);
-	void loadProjectConfig().then(statusBar.update);
+async function initializeExtension(context: vscode.ExtensionContext): Promise<void> {
+	try {
+		const [activation, build, compileCommands, project, svn, projectContext] = await Promise.all([
+			import('./activation/firstRunSetup.js'),
+			import('./commands/build.js'),
+			import('./commands/compileCommands.js'),
+			import('./commands/project.js'),
+			import('./integrations/svn.js'),
+			import('./project/context.js'),
+		]);
+		if (!projectContext.getEclipseWorkspaceFolders().length) {
+			return;
+		}
+
+		activation.configureKostalEnvironmentOnFirstStartup(context);
+		projectContext.initializeProjectContext(context.workspaceState);
+		const statusBar = project.createStatusBarItems(context);
+		project.registerProjectCommands(context, statusBar.update);
+		compileCommands.registerCompileCommands(context);
+		build.registerBuildCommands(context);
+		svn.registerSvnIntegration(context);
+		void projectContext.loadProjectConfig().then(statusBar.update);
+	} catch (error) {
+		console.error('Failed to initialize Kostal Compile Commands:', error);
+	}
 }
 
 export function deactivate(): void {}

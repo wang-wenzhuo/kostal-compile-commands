@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { getActiveEclipseWorkspaceFolder, getEclipseWorkspaceFolders } from '../project/context';
+import { getActiveEclipseWorkspaceFolder } from '../project/context';
 
 const FIRST_STARTUP_CONFIGURATION_KEY = 'activeFirstStartupConfiguration';
 
 export function configureKostalEnvironmentOnFirstStartup(context: vscode.ExtensionContext): void {
-	if (!getEclipseWorkspaceFolders().length || context.globalState.get(FIRST_STARTUP_CONFIGURATION_KEY)) {
+	if (context.globalState.get(FIRST_STARTUP_CONFIGURATION_KEY)) {
 		return;
 	}
 
