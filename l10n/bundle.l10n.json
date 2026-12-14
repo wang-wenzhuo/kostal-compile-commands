@@ -1,5 +1,8 @@
 {
   "Generating compile commands": "Generating commands",
+  "Running build target: cleanlists": "Running build target: cleanlists",
+  "Running build target: preparelists": "Running build target: preparelists",
+  "Running build target: all_rebuild": "Running build target: all_rebuild",
   "Parsing compile commands": "Parsing commands",
   "Clangd compatibility processing": "Clangd compatibility processing",
   "Complete": "Complete",

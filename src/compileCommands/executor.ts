@@ -14,6 +14,7 @@ import {
 	writeStubHeaders,
 } from './clangdCompatibility';
 import { Executor } from '../build/scriptExecutor';
+import { BuildExecutor } from '../build/executor';
 import type { EclipseBuildConfiguration, EclipseProjectConfig } from '../project/eclipseAnalyzer';
 import { clangdInstalled, c_cppInstalled, configureClangdCompileCommands, configureCppToolsCompileCommands } from '../integrations/editorExtensions';
 
@@ -21,12 +22,18 @@ const COMPILE_COMMANDS_TARGET = 'all_rebuild';
 const COMPILE_COMMANDS_VERBOSE = true;
 
 export const STAGE_GENERATING = 'Generating compile commands';
+export const STAGE_CLEANLISTS = 'Running build target: cleanlists';
+export const STAGE_PREPARELISTS = 'Running build target: preparelists';
+export const STAGE_BUILD_TARGET = 'Running build target: all_rebuild';
 export const STAGE_PARSING = 'Parsing compile commands';
 export const STAGE_CLANGD_COMPATIBILITY = 'Clangd compatibility processing';
 export const STAGE_COMPLETE = 'Complete';
 
 export type CompileCommandsStage =
 	| typeof STAGE_GENERATING
+	| typeof STAGE_CLEANLISTS
+	| typeof STAGE_PREPARELISTS
+	| typeof STAGE_BUILD_TARGET
 	| typeof STAGE_PARSING
 	| typeof STAGE_CLANGD_COMPATIBILITY
 	| typeof STAGE_COMPLETE;
@@ -83,6 +90,34 @@ export class CompileCommandsExecutor extends Executor {
 		const paths = getDefaultCompileCommandsPaths(buildPath, this.project.rootDirectory);
 
 		onStage?.(STAGE_GENERATING);
+		const buildExecutor = new BuildExecutor(this.project, configuration);
+		for (const target of ['cleanlists', 'preparelists']) {
+			onStage?.(target === 'cleanlists' ? STAGE_CLEANLISTS : STAGE_PREPARELISTS);
+			const { cwd, env } = buildExecutor.getExecutionOptions({ name: target });
+			await this.executeScript('make.bat', {
+				args: createMakeArguments(target, configuration.environment.MAKE_BUILDMODE?.value, false),
+				cwd,
+				pathPrefix: this.makePath,
+				environment: {
+					...env,
+					MAKE_BUILDMODE: configuration.environment.MAKE_BUILDMODE?.value?.split(/[;:]/)[0] || 'release',
+					MAKE_DOCKER: 'OFF',
+					MAKE_QAC: 'OFF',
+					MAKE_TARGET: target,
+					MAKE_VERBOSE: COMPILE_COMMANDS_VERBOSE ? 'ON' : 'OFF',
+				},
+				cancellation,
+				onOutput: (stream, text) => {
+					if (stream === 'stderr') {
+						console.error(text);
+					} else {
+						console.log(text);
+					}
+				},
+			});
+		}
+
+		onStage?.(STAGE_BUILD_TARGET);
 		const result = await this.executeScript('make.exe', {
 			args: makeArguments,
 			cwd: buildPath,
@@ -215,12 +250,11 @@ export function resolveBuildPath(projectDirectory: string, buildPath?: string): 
 	return path.resolve(projectDirectory, resolved);
 }
 
-function createMakeArguments(targetName: string, buildModeValue?: string): string[] {
+function createMakeArguments(targetName: string, buildModeValue?: string, dryRun = true): string[] {
 	const now = new Date();
 	const year = String(now.getFullYear()).slice(-2);
 	const buildMode = buildModeValue?.split(/[;:]/)[0] || 'release';
 	const argumentsList = [
-		'--dry-run',
 		'--always-make',
 		'--no-builtin-rules',
 		'--keep-going',
@@ -234,6 +268,9 @@ function createMakeArguments(targetName: string, buildModeValue?: string): strin
 		`HOUR=${String(now.getHours()).padStart(2, '0')}`,
 		`MIN=${String(now.getMinutes()).padStart(2, '0')}`,
 	];
+	if (dryRun) {
+		argumentsList.push('--dry-run');
+	}
 
 	if (!/^qac_.*$|^astree_.*$/.test(targetName)) {
 		argumentsList.push('--output-sync=line');

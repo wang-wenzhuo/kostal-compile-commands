@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { CompileCommandsExecutor, formatInfo, STAGE_CLANGD_COMPATIBILITY, STAGE_COMPLETE, STAGE_GENERATING, STAGE_PARSING } from '../compileCommands/executor';
+import { CompileCommandsExecutor, formatInfo, STAGE_BUILD_TARGET, STAGE_CLEANLISTS, STAGE_CLANGD_COMPATIBILITY, STAGE_COMPLETE, STAGE_GENERATING, STAGE_PARSING, STAGE_PREPARELISTS } from '../compileCommands/executor';
 import type { CompilerType } from '../compileCommands/parser';
 import { getSelectedConfiguration, loadProjectConfig } from '../project/context';
 
@@ -23,6 +23,12 @@ function localizeCompileCommandsStage(stage: string): string {
 	switch (stage) {
 		case STAGE_GENERATING:
 			return vscode.l10n.t('Generating compile commands');
+		case STAGE_CLEANLISTS:
+			return vscode.l10n.t('Running build target: cleanlists');
+		case STAGE_PREPARELISTS:
+			return vscode.l10n.t('Running build target: preparelists');
+		case STAGE_BUILD_TARGET:
+			return vscode.l10n.t('Running build target: all_rebuild');
 		case STAGE_PARSING:
 			return vscode.l10n.t('Parsing compile commands');
 		case STAGE_CLANGD_COMPATIBILITY:
@@ -77,7 +83,7 @@ async function generateCompileCommands(progressTitle: string, skipExecuteScript:
 					formatInfo,
 				});
 				const onStage = (stage: string) => progress.report({
-					message: vscode.l10n.t('{0} ({1} / all_rebuild)', localizeCompileCommandsStage(stage), buildConfiguration.name),
+					message: vscode.l10n.t('{0} ({1})', localizeCompileCommandsStage(stage), buildConfiguration.name),
 				});
 				const callbacks = [onStage, cancellation.signal, (message: string) => infoMessages.push(message),
 					(message: string) => warningMessages.push(message), (filePath: string) => { compileCommandsPath = filePath; }] as const;

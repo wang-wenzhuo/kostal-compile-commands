@@ -16,6 +16,19 @@ export class BuildExecutor extends Executor {
 		env: Record<string, string | null>;
 		command: string;
 	} {
+		const options = this.getExecutionOptions(target);
+		const env = Object.fromEntries(
+			Object.entries(options.env).map(([name, value]) => [name, value ?? null]),
+		);
+
+		return { ...options, env };
+	}
+
+	getExecutionOptions(target: EclipseBuildTarget): {
+		cwd: string;
+		env: NodeJS.ProcessEnv;
+		command: string;
+	} {
 		const configuredCommand = this.configuration.build.command?.trim();
 		if (!configuredCommand) {
 			throw new Error(vscode.l10n.t('Selected Eclipse configuration does not define a build command'));
@@ -27,13 +40,10 @@ export class BuildExecutor extends Executor {
 		const buildCommand = configuredCommand.replace(/\$\{ProjDirPath\}/gi, this.project.rootDirectory);
 		const buildPath = configuredBuildPath.replace(/\$\{ProjDirPath\}/gi, this.project.rootDirectory);
 		const environment = this.createEnvironment();
-		const env = Object.fromEntries(
-			Object.entries(environment).map(([name, value]) => [name, value ?? null]),
-		);
 
 		return {
 			cwd: path.resolve(this.project.rootDirectory, buildPath),
-			env,
+			env: environment,
 			command: `& '${escapePowerShellString(buildCommand)}' '${escapePowerShellString(target.name)}'`,
 		};
 	}
