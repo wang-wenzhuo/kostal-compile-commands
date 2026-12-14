@@ -50,7 +50,6 @@ async function runBuild(
 		buildOutput.clear();
 		diagnostics.clear();
 		buildOutput.appendLine(vscode.l10n.t('Building target: {0}', target.name));
-		buildOutput.show(true);
 		let outputLineBuffer = '';
 		const diagnosticsByFile = new Map<string, vscode.Diagnostic[]>();
 		const appendOutput = (data: string) => {
