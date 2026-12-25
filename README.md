@@ -1,6 +1,6 @@
 # KOSTAL Compile Commands
 
-**Version 1.4.0**
+**Version 1.4.3**
 
 Generate a `compile_commands.json` from an Eclipse CDT project's Make dry-run output or an existing `compile_commands.txt`, and configure clangd or the Microsoft C/C++ extension to use it.
 

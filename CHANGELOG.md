@@ -4,7 +4,7 @@ All notable changes to the "kostal-compile-commands" extension will be documente
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [Unreleased]
+## [1.4.3] - 2026-12-25
 
 - Add an action to open `.diff` and `.patch` files in the VS Code diff editor.
 - Resolve patch paths against workspace files and expand hunks to full-file diff context when possible.
