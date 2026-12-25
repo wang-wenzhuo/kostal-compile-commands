@@ -41,6 +41,7 @@
   "command.svnAI.setModel.title": "Kostal Commands: 设置 SVN AI 模型",
   "command.svnAI.removeApiKey.title": "Kostal Commands: 删除 SVN AI API 密钥",
   "command.svnAI.previewPrompt.title": "Kostal Commands: 预览 SVN AI 提示词",
+  "command.diff.openInDiffEditor.title": "在差异编辑器中打开补丁",
   "configuration.jira.baseUrl.description": "用于在 SVN 提交消息中加载近期参与 issue 的 Jira 实例基础地址。",
   "configuration.jira.apiVersion.description": "Jira Data Center 兼容集成使用的 REST API 版本，通常为 2。"
 }

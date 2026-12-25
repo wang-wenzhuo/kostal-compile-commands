@@ -15,6 +15,7 @@ Generate a `compile_commands.json` from an Eclipse CDT project's Make dry-run ou
 - Shows staged progress and allows the user to cancel command generation.
 - Opens a terminal with the selected Eclipse configuration's environment and runs `make.bat <target>`.
 - Adds an SVN SCM title action to generate commit messages from repository diffs through an OpenAI-compatible API, with optional Jira issue context.
+- Opens `.diff` and `.patch` files in the VS Code diff editor, with workspace-file context and support for multiple patch files.
 
 ## Build Status
 
@@ -39,6 +40,8 @@ Use the **Kostal Commands: Parse existing compile_commands.txt** command from th
 The generated files are written under `BuildTools/Common/Make/`.
 
 For SVN repositories, use the SCM title action to generate a commit message from `svn diff --internal-diff`; the generated message is placed in the repository's commit message field. Configure an OpenAI-compatible API and select a model to enable AI completion. Prompt input can come from manual text or a Jira issue; see [SVN AI Completion Configuration](#svn-ai-completion-configuration) for setup details.
+
+To review a patch, right-click a `.diff` or `.patch` file in Explorer or the editor and select **Open Patch in Diff Editor**. The command resolves the patched paths against the open workspace. When the original or modified file is found, the diff editor shows the full file with the patch applied or reversed as appropriate. If a patch contains multiple files, select the file to open first. Without a matching workspace file, the editor falls back to showing patch hunks.
 
 ## Extension Settings
 

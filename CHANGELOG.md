@@ -4,6 +4,12 @@ All notable changes to the "kostal-compile-commands" extension will be documente
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+
+- Add an action to open `.diff` and `.patch` files in the VS Code diff editor.
+- Resolve patch paths against workspace files and expand hunks to full-file diff context when possible.
+- Register patch diff support independently of Eclipse workspace detection.
+
 ## [1.4.0] - 2026-12-01
 
 - Add an SVN SCM title action to generate commit messages from repository diffs using an OpenAI-compatible API.

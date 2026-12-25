@@ -6,20 +6,26 @@ export function activate(context: vscode.ExtensionContext): void {
 
 async function initializeExtension(context: vscode.ExtensionContext): Promise<void> {
 	try {
-		const [activation, build, compileCommands, project, svn, projectContext] = await Promise.all([
+		const [diff, projectContext] = await Promise.all([
+			import('./integrations/diff.js'),
+			import('./project/context.js'),
+		]);
+		diff.registerDiffIntegration(context);
+
+		if (!projectContext.getEclipseWorkspaceFolders().length) {
+			return;
+		}
+		projectContext.initializeProjectContext(context.workspaceState);
+
+		const [activation, build, compileCommands, project, svn] = await Promise.all([
 			import('./activation/firstRunSetup.js'),
 			import('./commands/build.js'),
 			import('./commands/compileCommands.js'),
 			import('./commands/project.js'),
 			import('./integrations/svn.js'),
-			import('./project/context.js'),
 		]);
-		if (!projectContext.getEclipseWorkspaceFolders().length) {
-			return;
-		}
 
 		activation.configureKostalEnvironmentOnFirstStartup(context);
-		projectContext.initializeProjectContext(context.workspaceState);
 		const statusBar = project.createStatusBarItems(context);
 		project.registerProjectCommands(context, statusBar.update);
 		compileCommands.registerCompileCommands(context);
